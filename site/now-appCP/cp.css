@@ -329,9 +329,13 @@
 .wm-sim:disabled { opacity: .4; cursor: default; }
 
 /* ---------- the 7-Eleven loop ---------- */
-/* in-store poster, in the demo panel beside the phone (desktop only: no room on phones or in the top-ribbon layout) */
-.store { display: flex; flex-direction: column; gap: 8px; width: 210px; }
-.store[hidden], body.demo-top .store { display: none; }
+/* in-store poster, in the free column right of the phone, so the demo panel on the left stays short enough for the
+   window (desktop only: no room on phones or in the top-ribbon layout; ?clean hides it with the panel) */
+.store { grid-column: 3; grid-row: 1; justify-self: start; margin-left: 20px; display: flex; flex-direction: column; gap: 8px; width: 210px;
+  padding: 14px 14px 12px; border-radius: 16px; background: rgba(0,0,0,.45); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
+.store[hidden], body.demo-top .store, body.clean .store { display: none; }
+/* the switches beside the phone scroll inside the panel if the window is shorter still */
+@media (min-width: 501px) { body:not(.demo-top) .demo { max-height: calc(100vh - 40px); overflow-y: auto; scrollbar-width: none; } }
 @media (max-width: 500px) { .store { display: none; } }
 .store small { font-size: 11px; color: rgba(255,255,255,.5); }
 .store-ad {
