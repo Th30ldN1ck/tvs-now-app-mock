@@ -1714,6 +1714,10 @@ function wireDetails(screen) {
   fitFrame();
   clock();
   tabs();
+  // the look's header (pills, body classes) straight away, not after the feed: otherwise the first seconds show the
+  // static เดิม pills. After DOMContentLoaded, so page add-ons loaded after this script (now-appCP's NAV) are in
+  const paintLook = () => { document.body.classList.toggle('look-new', LOOK !== 'classic'); document.body.classList.toggle('look-apple', LOOK === 'apple'); drawNav(); };
+  document.readyState === 'loading' ? document.addEventListener('DOMContentLoaded', paintLook, { once: true }) : paintLook();
   const screen = document.getElementById('screen');
   onScroll(screen);
   try {

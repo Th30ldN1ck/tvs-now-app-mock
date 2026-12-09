@@ -309,12 +309,14 @@ const planTicket = p => `<a class="rw plan${p.rec ? ' rec' : ''}" data-buy-plan=
 const dealLine = () => `<p class="plan-deal">${I.crown}${trueCust() ? 'ราคาพิเศษสำหรับลูกค้าทรู ทุกแพ็กเกจ' : 'ลูกค้าทรูจ่ายถูกกว่า สูงสุด ฿40/เดือน'}</p>`;
 function mineSec() {
   const mine = planOf(MY_PLAN), next = planOf(NEXT_PLAN);
+  // a small card of its own (label + state, plan and price, change), calm but clearly the thing you pay for
   const current = mine && `<div class="plan-cur">
-      <i class="rw-ico">${PLAN_ICO[mine.id]}</i>
-      <span class="plan-cur-t"><b>${mine.name}<strong>${trueCust() ? `<s>${baht(mine.was)}</s>` : ''}${baht(cost(mine))}<small>/เดือน</small></strong></b>
-        <small>${mine.what} · ${mine.where} · ${mine.screens} จอ · ต่ออายุ ${dayTh(RENEW_IN).replace(/^\S+ /, '')}</small>
-        ${next ? `<small class="plan-cur-next">จากนั้นเปลี่ยนเป็น ${next.name} ${baht(cost(next))}/เดือน</small>` : ''}</span>
-      <button class="plan-chg" data-plan-change>เปลี่ยน</button>
+      <span class="plan-cur-k">แพ็กเกจของคุณ<em class="ent-state">ใช้งานอยู่</em></span>
+      <span class="plan-cur-main"><i class="rw-ico">${PLAN_ICO[mine.id]}</i>
+        <span class="plan-cur-t"><b>${mine.name}</b><strong>${trueCust() ? `<s>${baht(mine.was)}</s>` : ''}${baht(cost(mine))}<small>/เดือน</small></strong></span>
+        <button class="plan-chg" data-plan-change>เปลี่ยน</button></span>
+      <span class="plan-cur-meta"><span>${mine.what} · ${mine.where} · ${mine.screens} จอ</span><span>ต่ออายุ ${dayTh(RENEW_IN).replace(/^\S+ /, '')}</span></span>
+      ${next ? `<span class="plan-cur-next">จากนั้นเปลี่ยนเป็น ${next.name} ${baht(cost(next))}/เดือน</span>` : ''}
     </div>`;
   return `<section class="pv-sec pv-mine">
       <h2>ของฉัน</h2>
