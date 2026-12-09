@@ -1,0 +1,1014 @@
+/* TVS NOW mobile home mock. Sizes are iPhone points (393 wide); on desktop the app sits in a phone frame. */
+@font-face { font-family: 'Better Together'; src: url('/fonts/BetterTogether-Regular.otf') format('opentype'); font-weight: 400; font-display: swap; }
+@font-face { font-family: 'Better Together'; src: url('/fonts/BetterTogether-Medium.otf') format('opentype'); font-weight: 500; font-display: swap; }
+@font-face { font-family: 'Better Together'; src: url('/fonts/BetterTogether-Bold.otf') format('opentype'); font-weight: 700; font-display: swap; }
+
+:root {
+  --bg: #000;
+  --card: #1a1a1a;
+  --text: #fff;
+  --muted: #a3a3a3;
+  --pad: 20px;
+  --now: linear-gradient(90deg, #ff2b6e, #e6007e);
+  --cta: linear-gradient(90deg, #fb008d, #ff0000);
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; }
+body {
+  background: #2a2a2e radial-gradient(circle at 50% 0, #3a3a40, #17171a 70%);
+  color: var(--text);
+  font: 400 15px/1.35 'Better Together', system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; justify-items: center; padding: 20px 0;
+}
+.phone { grid-column: 2; }
+a { color: inherit; text-decoration: none; }
+img { display: block; }
+
+/* ---------- frame ---------- */
+.phone {
+  /* true iPhone proportions; app.js zooms the whole frame down to fit short windows instead of cutting its height */
+  position: relative; width: 393px; height: 852px; flex: none;
+  background: var(--bg); border-radius: 54px; overflow: hidden;
+  box-shadow: 0 0 0 11px #0c0c0d, 0 0 0 13px #3b3b40, 0 40px 90px rgba(0,0,0,.6);
+}
+.screen {
+  position: absolute; inset: 0; overflow-y: auto; overflow-x: hidden;
+  scrollbar-width: none; padding-bottom: 110px;
+}
+.screen::-webkit-scrollbar, .row::-webkit-scrollbar { display: none; }
+/* demo switch: beside the phone on desktop, above it on narrow windows, a thin ribbon over the app on phones */
+.demo {
+  grid-column: 1; justify-self: end; margin-right: 20px; z-index: 50;
+  display: flex; flex-direction: column; align-items: flex-start; gap: 10px;
+  padding: 14px 14px 12px; border-radius: 16px; background: rgba(0,0,0,.45);
+  font-size: 12px; color: rgba(255,255,255,.7); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+}
+.demo b { display: block; font-size: 11px; letter-spacing: .12em; color: rgba(255,255,255,.5); }
+.demo .look button { padding: 5px 16px; font-size: 13px; }
+/* set by fitFrame() in app.js when the window is too narrow for the switch beside the phone */
+@media (min-width: 501px) {
+  body.demo-top { grid-template-columns: 1fr; padding: 62px 0 20px; }
+  body.demo-top .phone { grid-column: 1; }
+  body.demo-top .demo { position: fixed; top: 14px; left: 50%; transform: translateX(-50%); margin: 0; flex-direction: row; align-items: center; white-space: nowrap; padding: 4px 4px 4px 14px; border-radius: 999px; }
+  body.demo-top .demo b { display: inline; margin-right: 4px; }
+}
+.look { display: inline-flex; gap: 2px; padding: 2px; border-radius: 999px; background: rgba(255,255,255,.14); }
+.look button { border: 0; background: none; color: rgba(255,255,255,.75); font: 600 12px 'Better Together', sans-serif; padding: 3px 12px; border-radius: 999px; cursor: pointer; }
+.look button.on { background: #fff; color: #141414; }
+@media (max-width: 500px) {
+  body { display: block; padding: 0; background: var(--bg); }
+  .demo { position: fixed; top: 0; left: 0; right: 0; justify-self: stretch; transform: none; margin: 0; flex-direction: row; align-items: center; justify-content: space-between; border-radius: 0; padding: calc(env(safe-area-inset-top) + 4px) 10px 4px 16px; background: #111; }
+  .demo b { display: inline; margin-right: 4px; }
+  .demo .look button { padding: 3px 10px; font-size: 12px; white-space: nowrap; }
+  .demo:has(.look + .look) > span:first-child { display: none; }   /* two switches: no room for the label */
+  .demo:has(.look + .look) { justify-content: flex-end; gap: 8px; }
+  .phone { position: fixed; inset: calc(env(safe-area-inset-top) + 34px) 0 0; width: auto; height: auto; border-radius: 0; box-shadow: none; }
+  .statusbar { display: none !important; }
+  .topbar { top: 0 !important; }
+  .phone > .mpage, .phone > .detail { top: 0; }
+}
+
+.statusbar {
+  position: absolute; z-index: 30; top: 0; left: 0; right: 0; height: 54px;
+  display: flex; align-items: center; justify-content: space-between; padding: 6px 34px 0 50px;
+  font: 600 17px -apple-system, system-ui, sans-serif; pointer-events: none;
+}
+.sb-right { display: flex; align-items: center; gap: 7px; font-size: 15px; }
+.sb-right svg { fill: #fff; }
+.sb-batt { background: #fff; color: #000; border-radius: 5px; padding: 0 5px; font-size: 13px; font-weight: 700; line-height: 18px; position: relative; }
+.sb-batt::after { content: ''; position: absolute; right: -4px; top: 6px; width: 2px; height: 6px; border-radius: 0 2px 2px 0; background: #fff8; }
+
+/* ---------- header ---------- */
+.topbar {
+  position: absolute; z-index: 20; left: 0; right: 0; top: 54px; padding: 4px 14px 10px;
+  transition: background .25s;
+}
+.phone.scrolled .topbar { background: rgba(0,0,0,.92); }
+.phone.scrolled .statusbar { background: rgba(0,0,0,.92); }
+.tb-row { display: flex; align-items: center; justify-content: space-between; }
+.tb-logo { height: 38px; width: auto; }
+.tb-icons { display: flex; gap: 18px; align-items: center; padding-right: 10px; }
+.tb-bell { position: relative; display: flex; }
+.tb-bell i { position: absolute; top: -2px; right: -3px; width: 9px; height: 9px; border-radius: 50%; background: #f0388a; }
+/* new look: Disney+-style pill components, icon + label, in a sideways-scrolling row that bleeds off the edge */
+body.look-new .tb-pills {
+  gap: 10px; margin: 12px -14px 0; padding: 0 14px; overflow-x: auto; scrollbar-width: none;
+}
+body.look-new .tb-pills::-webkit-scrollbar { display: none; }
+/* folded away while scrolling down (onScroll's .pills-hide); the frosted header shrinks with it */
+body.look-new .tb-pills { max-height: 52px; transition: max-height .3s ease, margin-top .3s ease, opacity .2s; }
+body.look-new .phone.pills-hide .tb-pills { max-height: 0; margin-top: 0; opacity: 0; pointer-events: none; }
+body.look-new .tb-pills a {
+  flex: none; display: flex; align-items: center; gap: 8px; height: 40px; padding: 0 16px 0 14px; border: 0; border-radius: 999px;
+  background: rgba(30,31,38,.72); box-shadow: inset 0 0 0 1px rgba(255,255,255,.14);
+  font-size: 15px; font-weight: 500; white-space: nowrap; cursor: pointer;
+  backdrop-filter: blur(14px) saturate(160%); -webkit-backdrop-filter: blur(14px) saturate(160%);
+  transition: background .2s;
+}
+body.look-new .tb-pills a:active { background: rgba(255,255,255,.16); }
+body.look-new .tb-pills svg { flex: none; opacity: .9; }
+.tb-pills { display: flex; gap: 8px; margin-top: 12px; }
+.tb-pills a {
+  border: 1.5px solid rgba(255,255,255,.75); border-radius: 6px; padding: 4px 12px; font-size: 15px;
+  background: rgba(0,0,0,.15); backdrop-filter: blur(4px);
+}
+
+/* ---------- tab bar: iOS 26 floating glass capsule ---------- */
+/* Soft scroll-edge fade behind the bar, like iOS, so posters don't collide with it */
+.phone::after {
+  content: ''; position: absolute; z-index: 19; left: 0; right: 0; bottom: 0; height: 130px; pointer-events: none;
+  background: linear-gradient(transparent, rgba(0,0,0,.75));
+}
+.tabbar {
+  --w: calc(100% - 32px);
+  position: absolute; z-index: 20; left: 16px; bottom: 26px; width: var(--w); height: 62px; padding: 4px;
+  display: flex; border-radius: 31px; overflow: hidden;
+  background: rgba(30,30,32,.5);
+  backdrop-filter: blur(22px) saturate(180%); -webkit-backdrop-filter: blur(22px) saturate(180%);
+  box-shadow: inset 0 .5px 0 rgba(255,255,255,.35), inset 0 0 0 .5px rgba(255,255,255,.12), 0 10px 30px rgba(0,0,0,.45);
+  transition: width .4s cubic-bezier(.3,1.2,.4,1), height .3s, border-radius .3s;
+}
+.tab-ind {
+  position: absolute; top: 4px; bottom: 4px; left: 4px; width: calc((100% - 8px) / 4); border-radius: 27px;
+  background: rgba(255,255,255,.14); transform: translateX(calc(var(--i) * 100%));
+  transition: transform .45s cubic-bezier(.3,1.35,.5,1), opacity .2s;
+}
+.tabbar a {
+  position: relative; flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 1px; font-size: 10.5px; font-weight: 500; color: rgba(255,255,255,.62); cursor: pointer;
+  -webkit-tap-highlight-color: transparent; transition: flex .4s, opacity .25s, color .2s;
+}
+.tabbar a svg { width: 26px; height: 26px; }
+.tabbar a.on { color: #fff; }
+.tabbar a:active { transform: scale(.94); }
+.tab-avatar { width: 26px; height: 26px; border-radius: 8px; background: #ee59a6; display: grid; place-items: center; }
+/* scrolled down: the bar shrinks to the active tab's icon, and taps or scrolling up bring it back */
+.phone.min .tabbar { --w: 54px; height: 54px; border-radius: 27px; }
+.phone.min .tabbar a:not(.on) { flex: 0 0 0; opacity: 0; pointer-events: none; }
+.phone.min .tabbar a { font-size: 0; gap: 0; }
+.phone.min .tab-ind { opacity: 0; }
+.homebar { position: absolute; z-index: 21; left: 50%; bottom: 8px; width: 134px; height: 5px; margin-left: -67px; border-radius: 3px; background: #fff; }
+@media (max-width: 500px) {
+  .homebar { display: none; }
+  .tabbar { bottom: calc(env(safe-area-inset-bottom) + 6px); }
+}
+
+/* ---------- hero ---------- */
+.hero { position: relative; margin-bottom: 26px; }
+.hero-track { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; }
+.hero-track::-webkit-scrollbar { display: none; }
+.slide { flex: 0 0 100%; scroll-snap-align: start; position: relative; }
+.slide img { width: 100%; aspect-ratio: 2 / 3; object-fit: cover; }
+.slide::after { content: ''; position: absolute; left: 0; right: 0; top: 0; aspect-ratio: 2 / 3; pointer-events: none;
+  background: linear-gradient(rgba(0,0,0,.35), transparent 22%, transparent 55%, #000 99%); }
+.slide-body { position: relative; z-index: 1; margin-top: -120px; padding: 0 var(--pad); text-align: center; }
+.slide-body h2 { margin: 0 0 6px; font-size: 28px; font-weight: 700; line-height: 1.2; }
+.slide-body p {
+  margin: 0 auto; max-width: 350px; color: #c9c9c9; font-size: 13.5px;
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; min-height: 2.7em;
+}
+.hero-ctas { display: flex; gap: 8px; justify-content: center; margin-top: 18px; }
+.btn-play {
+  display: flex; align-items: center; justify-content: center; gap: 10px; width: 194px; height: 43px;
+  background: #fff; color: #000; border-radius: 5px; font-size: 17px; font-weight: 500;
+}
+.btn-add { width: 43px; height: 43px; border-radius: 5px; background: #333; display: grid; place-items: center; }
+.dots { display: flex; gap: 8px; justify-content: center; margin-top: 22px; }
+.dots i { width: 8px; height: 8px; border-radius: 50%; background: #555; transition: background .2s; }
+.dots i.on { background: #fff; }
+
+/* ---------- shelves ---------- */
+.shelf { margin-bottom: 28px; }
+.shelf-h { display: flex; align-items: center; gap: 8px; padding: 0 var(--pad); margin: 0 0 12px; font-size: 19px; font-weight: 500; }
+.shelf-h .chev { margin-left: auto; }
+.row {
+  display: flex; gap: 8px; overflow-x: auto; padding: 0 var(--pad); scroll-padding: 0 var(--pad);
+  scrollbar-width: none;   /* rails scroll freely, no snapping (only the heroes and the vertical player page) */
+}
+.row > * { flex: none; }
+
+.poster { position: relative; width: 132px; aspect-ratio: 132 / 199; border-radius: 4px; overflow: hidden; background: var(--card); }
+.poster img, .land img { width: 100%; height: 100%; object-fit: cover; }
+.nowb {
+  position: absolute; z-index: 2; top: 0; left: 0; padding: 3px 7px 2px; background: var(--now);
+  font: 800 16px/1 'Arial Black', 'Better Together', sans-serif; letter-spacing: -.5px; border-radius: 0 0 4px 0;
+}
+.land-card { width: 224px; }
+.land { position: relative; width: 100%; aspect-ratio: 224 / 133; border-radius: 4px; overflow: hidden; background: var(--card); }
+.land-t { margin-top: 10px; font-size: 15px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.when { position: absolute; z-index: 2; top: 8px; left: 8px; display: flex; gap: 6px; align-items: center; }
+.when span { background: rgba(0,0,0,.45); padding: 2px 6px; border-radius: 4px; font-size: 13px; }
+.when .nowb { position: static; font-size: 12px; border-radius: 3px; padding: 3px 5px 2px; }
+.live-pill { background: #e50914 !important; font-weight: 700; }
+
+/* continue watching */
+.cw .ep { position: absolute; top: 10px; left: 10px; font-size: 20px; font-weight: 700; text-shadow: 0 1px 6px #000; }
+.cw .playc { position: absolute; left: 50%; top: 50%; width: 32px; height: 32px; margin: -16px; border-radius: 50%; background: rgba(255,255,255,.35); display: grid; place-items: center; }
+.cw .left { position: absolute; left: 8px; bottom: 9px; font-size: 12px; text-shadow: 0 1px 4px #000; }
+.cw .bar { position: absolute; left: 8px; right: 8px; bottom: 4px; height: 2px; background: rgba(255,255,255,.3); }
+.cw .bar i { display: block; height: 100%; background: #f0388a; }
+.cw-t { display: flex; gap: 6px; margin-top: 10px; font-size: 14.5px; color: #ddd; }
+.cw-t span { flex: 1; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+
+/* ranking */
+.rank { display: flex; align-items: flex-end; width: 206px; }
+.rank b {
+  font: 700 120px/0.78 'Better Together', sans-serif; color: #000; -webkit-text-stroke: 3px #fff;
+  width: 74px; margin-right: -14px; text-align: right; letter-spacing: -6px;
+}
+.rank .poster { z-index: 1; }
+
+/* Top 10 rank. ใหม่: MonoMax-style, a big white-outlined numeral inside the poster's bottom-right corner */
+.rank-in::after { content: ''; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(160deg, transparent 55%, rgba(0,0,0,.55)); }
+.rank-in b {
+  position: absolute; z-index: 2; right: 4px; bottom: -7px;
+  font: 700 76px/1 'Better Together', sans-serif; letter-spacing: -4px;
+  color: rgba(0,0,0,.25); -webkit-text-stroke: 2.5px #fff; paint-order: stroke fill;
+  text-shadow: 0 2px 10px rgba(0,0,0,.45);
+}
+/* ใหม่ 2: Apple TV-style, a solid bold numeral in the top-right corner (the NOW badge has the top-left), white shading
+   to a light pink with a soft magenta glow */
+body.look-apple .rank-in::after { background: radial-gradient(70% 45% at 100% 0, rgba(0,0,0,.45), transparent 70%); }
+body.look-apple .rank-in b {
+  top: 4px; right: 9px; bottom: auto; font-size: 46px; letter-spacing: -1.5px; -webkit-text-stroke: 0; text-shadow: none;
+  background: linear-gradient(#fff 35%, #ffc4e4); -webkit-background-clip: text; background-clip: text; color: transparent;
+  filter: drop-shadow(0 0 10px rgba(251,0,141,.35)) drop-shadow(0 1px 3px rgba(0,0,0,.5));
+}
+
+/* background header shelf */
+.bgh { position: relative; padding-bottom: 24px; margin-bottom: 0; }
+.bgh-img { width: 100%; aspect-ratio: 393 / 330; object-fit: cover; object-position: 50% 12%; display: block; -webkit-mask-image: linear-gradient(#000 55%, transparent); mask-image: linear-gradient(#000 55%, transparent); }
+.bgh::before { content: ''; position: absolute; inset: 0; z-index: -1; background: linear-gradient(#000, #2b0606 40%, #200404); }
+.bgh-body { position: relative; margin-top: -90px; }
+.bgh-tag { padding: 0 var(--pad); font-size: 14px; color: #ddd; }
+.bgh .shelf-h { font-size: 24px; font-weight: 700; margin-top: 2px; }
+.bgh .poster { width: 110px; border-radius: 6px; }
+body.look-new .bgh .poster { width: 132px; border-radius: 4px; }
+
+/* Netflix contextual banner */
+.banner { display: block; margin: 0 var(--pad); border-radius: 10px; overflow: hidden; }
+.banner img { width: 100%; height: auto; }
+
+/* vertical shorts */
+.shorts { padding: 34px 0 30px; background: linear-gradient(var(--c1), var(--c2)); }
+.shorts .shelf-h { font-size: 22px; margin-bottom: 18px; }
+.stack { position: relative; height: 396px; margin: 0 var(--pad); cursor: pointer; }
+.stack .sc {
+  position: absolute; left: 0; top: 0; width: 226px; height: 396px; border-radius: 16px; overflow: hidden;
+  transform-origin: right center; transition: transform .35s ease, opacity .35s; background: var(--card);
+}
+.stack .sc img { width: 100%; height: 100%; object-fit: cover; }
+.stack .sc:first-child { border: 4px solid #fff; }
+.stack .sc span {
+  position: absolute; left: 0; right: 0; bottom: 0; padding: 30px 14px 14px; font-size: 14px;
+  background: linear-gradient(transparent, rgba(0,0,0,.65));
+}
+
+/* new look: vertical series row (bigger posters, chip on card; the poster carries the title) */
+.shorts-sub { margin: -10px var(--pad) 14px; font-size: 13.5px; color: rgba(255,255,255,.75); }
+.vcard { width: 168px; border-radius: 8px; cursor: pointer; }
+.vcard img { transition: transform .3s; }
+.vcard:active img { transform: scale(.97); }
+.vchip {
+  position: absolute; top: 8px; left: 8px; display: flex; align-items: center; gap: 4px; padding: 3px 7px;
+  border-radius: 999px; background: rgba(0,0,0,.62); font-size: 11.5px;
+}
+
+/* full-screen vertical player */
+.vplayer { position: absolute; inset: 0; z-index: 25; background: #000; animation: vp-in .28s ease-out; }
+.vplayer.out { animation: vp-out .25s ease-in forwards; }
+@keyframes vp-in { from { transform: translateY(6%); opacity: 0; } }
+@keyframes vp-out { to { transform: translateY(6%); opacity: 0; } }
+.vp-track { height: 100%; overflow-y: auto; scroll-snap-type: y mandatory; scrollbar-width: none; }
+.vp-track::-webkit-scrollbar { display: none; }
+.vp-slide { position: relative; height: 100%; scroll-snap-align: start; scroll-snap-stop: always; overflow: hidden; cursor: pointer; }
+.vp-slide > img { width: 100%; height: 100%; object-fit: cover; transform-origin: 50% 40%; }
+.vp-slide.on > img { animation: kenburns 15s linear forwards; }
+.vp-slide.paused > img, .vp-slide.paused .vp-bar i { animation-play-state: paused; }
+@keyframes kenburns { to { transform: scale(1.12); } }
+.vp-slide::after { content: ''; position: absolute; inset: 0; pointer-events: none;
+  background: linear-gradient(rgba(0,0,0,.45), transparent 18%, transparent 55%, rgba(0,0,0,.85)); }
+.vp-paused { position: absolute; z-index: 2; left: 50%; top: 45%; transform: translate(-50%, -50%); opacity: 0; transition: opacity .2s; pointer-events: none; }
+.vp-slide.paused .vp-paused { opacity: .85; }
+.vp-top { position: absolute; z-index: 3; top: 58px; left: 0; right: 0; display: flex; align-items: center; gap: 6px; padding: 0 12px; pointer-events: none; }
+.vp-top b { font-size: 17px; font-weight: 500; }
+.vp-close { pointer-events: auto; border: 0; background: none; padding: 4px; cursor: pointer; display: flex; }
+.vp-rail { position: absolute; z-index: 3; right: 10px; bottom: 150px; display: flex; flex-direction: column; gap: 18px; }
+.vp-rail button { border: 0; background: none; padding: 0; display: flex; flex-direction: column; align-items: center; gap: 3px; color: #fff; cursor: pointer; }
+.vp-rail svg { fill: rgba(255,255,255,.95); filter: drop-shadow(0 1px 4px rgba(0,0,0,.5)); transition: transform .2s; }
+.vp-rail button.active svg { transform: scale(1.15); }
+.vp-rail button[data-act=like].active svg { fill: #ff3b5c; }
+.vp-rail button[data-act=save].active svg { fill: #ffd400; }
+.vp-rail small { font: 500 11px 'Better Together', sans-serif; text-shadow: 0 1px 4px #000; }
+.vp-info { position: absolute; z-index: 3; left: 16px; right: 76px; bottom: 56px; }
+.vp-ep { display: inline-block; margin: 0 6px 8px 0; padding: 2px 8px; border-radius: 4px; background: rgba(255,255,255,.2); font-size: 12px; }
+.vp-info h3 { margin: 0 0 4px; font-size: 20px; font-weight: 700; line-height: 1.25; }
+.vp-info p { margin: 0; font-size: 13.5px; color: #ddd; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.vp-bar { position: absolute; z-index: 3; left: 16px; right: 16px; bottom: 36px; height: 3px; border-radius: 2px; background: rgba(255,255,255,.25); overflow: hidden; }
+.vp-bar i { display: block; height: 100%; width: 0; background: #fff; }
+.vp-slide.on .vp-bar i { animation: vp-prog 15s linear forwards; }
+@keyframes vp-prog { to { width: 100%; } }
+.vp-hint {
+  position: absolute; z-index: 4; left: 50%; bottom: 120px; transform: translateX(-50%); padding: 6px 14px; border-radius: 999px;
+  background: rgba(0,0,0,.6); font-size: 13px; pointer-events: none; animation: hint 1.6s ease-in-out 3; transition: opacity .3s;
+}
+.vp-hint.gone { opacity: 0; }
+@keyframes hint { 50% { transform: translate(-50%, -8px); } }
+@media (max-width: 500px) { .vp-top { top: 12px; } .vp-info { bottom: 40px; } .vp-bar { bottom: 22px; } }
+
+/* new look: Only on NOW, Disney+ "Recommended For You"-style tall cards */
+.excl-row { gap: 12px; }
+.excl-card {
+  position: relative; flex: none; width: 262px; aspect-ratio: 2 / 3; border-radius: 10px; overflow: hidden;
+  background: var(--card);
+}
+.excl-card img { width: 100%; height: 100%; object-fit: cover; }
+/* each card's picture on its own layer: Safari then hands the decoded picture to the GPU once and only moves it while
+   the row scrolls; painted into the row instead, a fast swipe outran the painting and showed blank cards (then jumped) */
+.excl-card img, .excl-card::after { will-change: transform; }
+.excl-card::after { content: ''; position: absolute; inset: 0; pointer-events: none; border-radius: inherit;
+  box-shadow: inset 0 0 0 1px rgba(255,255,255,.14); background: linear-gradient(transparent 78%, rgba(0,0,0,.8)); }
+.excl-meta {
+  position: absolute; z-index: 1; left: 0; right: 0; bottom: 14px; display: flex; justify-content: center; align-items: center; gap: 8px;
+  font-size: 14px; color: #fff; text-shadow: 0 1px 4px rgba(0,0,0,.6);
+}
+.excl-meta .rate { font-style: normal; font-weight: 700; font-size: 13px; line-height: 1; padding: 4px 6px 3px; border-radius: 4px; background: rgba(255,255,255,.22); }
+
+/* only on NOW */
+.onlynow { padding-top: 30px; background: linear-gradient(#5b3f3b, #000 55%); }
+.on-card { width: 345px; }
+.on-card .land { aspect-ratio: 345 / 204; border-radius: 6px; }
+.on-card h3 { margin: 12px 8px 2px; font-size: 18px; font-weight: 400; }
+.on-card p { margin: 0 8px; color: var(--muted); font-size: 13.5px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+
+/* partner nest panels */
+.nest { margin: 0 var(--pad) 28px; border-radius: 12px; padding: 18px 0 16px; background: linear-gradient(var(--c1), var(--c2)); overflow: hidden; }
+.nest .shelf-h { padding: 0 16px; margin-bottom: 14px; font-weight: 500; }
+.nest .row { padding: 0 16px; scroll-padding: 0 16px; }
+
+/* new look: Disney+-style partner hub. --c1/--c2 are registered so the backdrop gradient eases between partners. */
+@property --c1 { syntax: '<color>'; inherits: true; initial-value: #222; }
+@property --c2 { syntax: '<color>'; inherits: true; initial-value: #111; }
+.hub {
+  /* the partner's own CI colours at full strength (set from PARTNERS.ci in app.js), not darkened */
+  padding: 26px 0 30px; transition: --c1 .5s, --c2 .5s;
+  background: linear-gradient(to top right, var(--c2), var(--c1));
+}
+/* white type on bright brand colours (green, yellow): a soft shadow keeps the tagline legible */
+.hub-stage p { text-shadow: 0 1px 3px rgba(0,0,0,.3); }
+.hub .hub-btn { background: rgba(0,0,0,.16); }
+.hub-solo { padding-top: 0; }
+/* Lemino's own app-icon gradient: orange bottom-left to pink top-right */
+.hub-lemino { background: linear-gradient(to top right, #ffab30, #ff0b74); }
+.hub-logo { display: block; width: auto; height: 62px; max-width: 230px; object-fit: contain; margin: 6px auto 8px; filter: drop-shadow(0 2px 10px rgba(0,0,0,.18)); }
+.hub-lemino .hub-logo { height: auto; width: 210px; }
+.wm-text { height: auto; font-size: 46px; font-weight: 700; line-height: 62px; letter-spacing: -.5px; }
+.hub-lemino .hub-stage p { color: #fff; }
+.hub-lemino .hub-btn { background: rgba(255,255,255,.22); }
+.hub-chips { display: flex; gap: 10px; overflow-x: auto; padding: 4px var(--pad) 12px; margin: -4px 0 -12px; scrollbar-width: none; }
+.hub-chips::-webkit-scrollbar { display: none; }
+/* Chips on any brand colour: unselected are a light dark tint with a slightly soft logo; the selected one is white
+   glass with a crisp outline, which the rotation timer fills with more white. */
+.hub-chips button {
+  position: relative; overflow: hidden; isolation: isolate;
+  flex: none; display: grid; place-items: center; width: 104px; height: 44px; padding: 0 16px; border: 0; border-radius: 999px;
+  background: rgba(0,0,0,.14); color: #fff; font: 700 17px 'Better Together', sans-serif; cursor: pointer; transition: background .2s, box-shadow .2s;
+}
+.hub-chips button .chip-logo { opacity: .85; transition: opacity .2s; }
+.hub-chips button.on { background: rgba(255,255,255,.18); box-shadow: inset 0 0 0 1.5px rgba(255,255,255,.75); }
+.hub-chips button.on .chip-logo { opacity: 1; }
+/* rotation timer: the selected chip fills left to right over --hub-ms; its animationend moves to the next partner */
+.hub-chips button.on::before {
+  content: ''; position: absolute; inset: 0; z-index: -1; transform-origin: left; transform: scaleX(0);
+  background: rgba(255,255,255,.26); animation: hub-timer var(--hub-ms, 6s) linear forwards;
+}
+.hub.paused .hub-chips button.on::before { animation-play-state: paused; }
+@keyframes hub-timer { to { transform: scaleX(1); } }
+.chip-logo { display: block; height: 20px; max-width: 72px; object-fit: contain; }
+.chip-logo.wm-text { height: auto; font-size: 19px; line-height: 20px; letter-spacing: 0; }
+.hub-body { transition: opacity .18s; }
+.hub-body.fade { opacity: 0; }
+.hub-stage { display: flex; flex-direction: column; align-items: center; text-align: center; padding: 30px var(--pad) 26px; }
+.hub-name { margin: 0 0 4px; }
+.hub-stage p { margin: 0 0 18px; font-size: 15px; color: rgba(255,255,255,.85); }
+.hub-btn {
+  padding: 10px 30px; border-radius: 999px; background: rgba(255,255,255,.16); font-size: 15px; font-weight: 500; letter-spacing: .04em;
+  backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); cursor: pointer;
+}
+
+/* brand sections (Lemino, and The Voice on now-appCP) as a compact band: the brand's mark, line and ดูทั้งหมด in a
+   column at the left, then the posters (oneD's show band). The column is the band's first item, so it scrolls out to
+   the left with the posters */
+.hub-solo { padding: 18px 0; }
+.hub-solo .hub-body { display: flex; align-items: center; overflow-x: auto; scrollbar-width: none; }
+.hub-solo .hub-body::-webkit-scrollbar { display: none; }
+.hub-solo .hub-stage { flex: none; box-sizing: content-box; width: 124px; padding: 0 6px 0 var(--pad); align-items: flex-start; text-align: left; scroll-snap-align: start; }
+.hub-solo .hub-name { margin: 0; }
+.hub-solo .hub-logo { width: 124px; height: auto; max-width: none; margin: 0 0 8px; }
+.hub-solo .hub-stage p { margin: 0 0 12px; font-size: 12.5px; line-height: 1.4; }
+.hub-solo .hub-btn { padding: 7px 14px; font-size: 13px; }
+.hub-solo .row { flex: none; overflow: visible; padding-left: 8px; scroll-snap-type: none; }
+/* the feed's header shelf has no colours of its own; today it's The Voice, so its red */
+.hub-bgh { background: linear-gradient(to top right, #6e0410, #d8141f); }
+.hub-bgh .hub-btn { background: rgba(255,255,255,.22); }
+
+/* live channels */
+.chan { position: relative; width: 117px; height: 117px; border-radius: 6px; background: #1c1c1c; display: grid; place-items: center; }
+.chan img { max-width: 64%; max-height: 46%; object-fit: contain; }
+.chan span { position: absolute; right: 8px; bottom: 6px; display: flex; gap: 4px; align-items: center; font-size: 13px; color: #ddd; }
+
+.loading { height: 100%; display: grid; place-items: center; padding-top: 300px; }
+.loading i { width: 34px; height: 34px; border-radius: 50%; border: 3px solid #333; border-top-color: #fff; animation: spin .8s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+.err { padding: 320px 30px 0; text-align: center; color: var(--muted); }
+
+/* new look: scrolled header is a frosted bar (Disney+), so rows blur behind it instead of showing through */
+/* one frosted layer: the header's background (::before) reaches up behind the status bar, so there is no seam where two
+   separately blurred layers meet */
+body.look-new .phone.scrolled .statusbar { background: none; }
+body.look-new .phone.scrolled .topbar { background: none; }
+body.look-new .phone.scrolled .topbar::before {
+  content: ''; position: absolute; z-index: -1; left: 0; right: 0; top: -54px; bottom: 0;
+  background: rgba(18,19,24,.94); backdrop-filter: blur(24px) saturate(160%); -webkit-backdrop-filter: blur(24px) saturate(160%);
+}
+body.look-new .phone.scrolled .topbar { box-shadow: 0 1px 0 rgba(255,255,255,.06); }
+
+/* new look: hero cards (Netflix / Disney+ size): big card, the title's logo large and centred over the art's foot */
+.hc { position: relative; isolation: isolate; padding: 170px 0 6px; margin-bottom: 26px; container-type: inline-size; }
+.hc-glow { position: absolute; z-index: -1; inset: 0; overflow: hidden; }
+/* two stacked layers crossfade: the .top one fades in over the other */
+.hc-glow img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; filter: blur(40px) saturate(1.4) brightness(.6); transform: scale(1.4); opacity: 0; transition: opacity .9s cubic-bezier(.4, 0, .2, 1); }
+.hc-glow img.top { opacity: 1; }
+.hc-glow::after { z-index: 1; }
+.hc-glow::after { content: ''; position: absolute; inset: 0; background: linear-gradient(rgba(0,0,0,.25), rgba(0,0,0,.35) 60%, #000); }
+.hc-track {
+  /* narrower than full so the previous and next titles show at the sides (Disney+) */
+  --hc-w: min(304px, calc(100cqw - 92px));
+  display: flex; gap: 12px; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none;
+  padding: 0 calc((100cqw - var(--hc-w)) / 2);
+}
+.hc-track::-webkit-scrollbar { display: none; }
+.hc-card {
+  position: relative; flex: none; width: var(--hc-w); scroll-snap-align: center; scroll-snap-stop: always; border-radius: 14px; overflow: hidden;
+  aspect-ratio: 2 / 2.95; background: #0c0d11; box-shadow: 0 18px 40px rgba(0,0,0,.45);
+  transform: scale(.92); opacity: .7; transition: transform .35s, opacity .35s;
+}
+.hc-card.on { transform: none; opacity: 1; }
+.hc-card::after { content: ''; position: absolute; inset: 0; z-index: 2; border-radius: inherit; pointer-events: none; box-shadow: inset 0 0 0 1px rgba(255,255,255,.18); }
+.hc-art { position: absolute; inset: 0; }
+.hc-art img { width: 100%; height: 100%; object-fit: cover; }
+.hc-feed .hc-art img { object-position: 72% 30%; }
+/* the shading under the text sits on the card, not on .hc-art: the parallax restyles .hc-art every frame, which makes iOS Safari restart a pseudo-element's transition (the shading blinked mid-swipe) */
+.hc-card::before { content: ''; position: absolute; inset: 0; z-index: 1; pointer-events: none; background: linear-gradient(transparent 45%, rgba(10,10,14,.6) 66%, rgba(10,10,14,.96)); }
+.hc-body { position: absolute; z-index: 1; left: 0; right: 0; bottom: 0; display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 0 18px 20px; text-align: center; }
+.hc-logo { display: block; max-width: 84%; max-height: 120px; width: auto; height: auto; object-fit: contain; filter: drop-shadow(0 2px 12px rgba(0,0,0,.5)); }
+.hc-feed .hc-logo, .hc-own .hc-logo { width: 90%; height: 120px; max-width: none; object-position: center bottom; }
+.hc-tt { font-size: 30px; line-height: 1.15; text-shadow: 0 2px 10px #000; }
+.hc-badge { font-style: normal; font-size: 12.5px; font-weight: 500; line-height: 1; padding: 5px 9px 4px; border-radius: 4px; background: #fff; color: #111; order: -1; }
+.hc-body .excl-meta { position: static; }
+.hc-body .hero-ctas { margin-top: 6px; }
+.hc .dots { margin-top: 16px; }
+@media (max-width: 500px) { .hc { padding-top: 116px; } }
+
+/* hero live slides (Netflix live-event style): status line + two equal square-cornered buttons */
+.hc-live.hc-card::before { background: linear-gradient(transparent 55%, rgba(10,10,14,.75) 72%, rgba(10,10,14,.97)); }
+.hc-status { font-size: 15.5px; color: #fff; font-variant-numeric: tabular-nums; text-shadow: 0 1px 6px rgba(0,0,0,.6); }
+/* live cards: the landscape picture framed at the top over its own blur (liveArt), whole so its text isn't cropped; no parallax or zoom on these */
+.hc-art.lv { inset: 0; transform: none !important; }
+.lv .lv-blur { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; filter: blur(26px) brightness(.5) saturate(1.3); transform: scale(1.25) !important; }
+.lv .lv-frame {
+  position: absolute; left: 14px; top: 14px; width: calc(100% - 28px); height: auto; aspect-ratio: 16 / 9; object-fit: cover;
+  border-radius: 14px; box-shadow: 0 12px 30px rgba(0,0,0,.45); transform: none !important;
+}
+.hf-art.lv .lv-frame { left: 16px; top: 132px; width: calc(100% - 32px); }
+/* sport card from parts (HeroMatch): competition, crest + name either side, date and kick-off (or LIVE) between */
+.hm { display: flex; flex-direction: column; align-items: center; gap: 12px; width: 100%; }
+.hm-comp { font-size: 15px; font-weight: 700; text-shadow: 0 1px 6px rgba(0,0,0,.6); }
+/* two rows: the flags and the kick-off chip share one centre line, the names sit under the flags from the same top,
+   however many lines a name takes */
+.hm-teams { display: grid; grid-template-columns: 1fr auto 1fr; grid-template-rows: auto auto; align-items: center; column-gap: 10px; row-gap: 8px; width: 100%; }
+.hm-side { display: contents; }
+.hm-side > :first-child { grid-row: 1; justify-self: center; }
+.hm-side b { grid-row: 2; align-self: start; text-align: center; font-size: 16px; font-weight: 600; line-height: 1.2; overflow-wrap: anywhere; text-shadow: 0 1px 6px rgba(0,0,0,.6); }
+.hm-side:first-child > * { grid-column: 1; }
+.hm-side:last-child > * { grid-column: 3; }
+/* the kick-off chip (or LIVE) on the flags' line, the day under it on the names' line */
+.hm-teams:not(.hm-solo) > .hm-when { display: contents; }
+.hm-teams:not(.hm-solo) > .hm-when > :not(small) { grid-column: 2; grid-row: 1; justify-self: center; }
+.hm-teams:not(.hm-solo) > .hm-when > small { grid-column: 2; grid-row: 2; align-self: start; justify-self: center; font-size: 14px; line-height: 1.2; }
+.hm-crest {
+  display: grid; place-items: center; width: 48px; height: 48px; border-radius: 50%;
+  background: linear-gradient(145deg, hsl(var(--hue) 60% 46%), hsl(var(--hue) 55% 24%)); box-shadow: inset 0 0 0 2px rgba(255,255,255,.85);
+  font-style: normal; font-size: 17px; font-weight: 700; letter-spacing: .02em;
+}
+.hm-flag { width: 60px; height: 40px; border-radius: 6px; object-fit: cover; box-shadow: 0 0 0 1px rgba(255,255,255,.25), 0 4px 12px rgba(0,0,0,.35); }   /* whole flag, not a circle crop */
+.hm-when { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.hm-when small { font-size: 14px; color: rgba(255,255,255,.75); font-variant-numeric: tabular-nums; }
+.hm-when b { padding: 3px 12px; border-radius: 10px; background: rgba(255,255,255,.16); font-size: 22px; font-variant-numeric: tabular-nums; }
+.hm-live { padding: 4px 10px; border-radius: 6px; background: #ff2a2a; font-style: normal; font-size: 14px; font-weight: 700; }
+.hm-solo { grid-template-columns: 1fr; justify-items: center; }
+.hm-event { font-size: 20px; line-height: 1.25; text-shadow: 0 2px 10px #000; }
+/* live CTA variants on the standard hero buttons (.btn-play / .btn-add sizes unchanged) */
+.btn-live { background: #e50914; color: #fff; }
+.btn-live b { width: 11px; height: 11px; border-radius: 50%; background: #ffc2c5; animation: live-pulse 1.4s ease-in-out infinite; }
+@keyframes live-pulse { 50% { opacity: .35; transform: scale(.75); } }
+.btn-remind { cursor: pointer; }
+.btn-remind.set { background: rgba(255,255,255,.2); color: #fff; }
+
+/* ใหม่ 2: Apple TV-style hero. Same slides and wiring as the card hero, restyled: full-bleed art up behind the header,
+   one slide per screen, big centred logo, quiet meta line, pill + circle CTAs at the standard sizes, timer-pill dots. */
+.hc.hc-apple { padding: 0; margin-bottom: 22px; }
+.hc-apple .hc-glow { display: none; }
+.hc-apple .hc-track { --hc-w: 100cqw; gap: 0; padding: 0; }
+.hc-apple .hc-card { width: 100cqw; aspect-ratio: 2 / 3.1; border-radius: 0; box-shadow: none; transform: none; opacity: 1; background: #000; }
+.hc-apple .hc-card::after { display: none; }
+.hc-apple .hc-card::before { background: linear-gradient(rgba(0,0,0,.45), transparent 22%, transparent 50%, rgba(0,0,0,.7) 70%, #000 97%); }
+.hc-apple .hc-body { gap: 12px; padding: 0 24px 6px; }
+.hc-apple .hc-logo { max-width: 84%; max-height: 128px; }
+.hc-apple .hc-badge { display: none; }
+.hc-apple .excl-meta { font-size: 15px; color: rgba(255,255,255,.88); gap: 6px; }
+.hc-apple .excl-meta .rate { background: none; box-shadow: inset 0 0 0 1.2px rgba(255,255,255,.75); padding: 3px 5px 2px; font-size: 11.5px; }
+.hc-apple .hero-ctas { margin-top: 4px; }
+.hc-apple .btn-play { border-radius: 999px; }
+.hc-apple .btn-add { border-radius: 50%; background: rgba(255,255,255,.2); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
+.hc-apple .dots { gap: 8px; margin-top: 18px; align-items: center; }
+.hc-apple .dots i { width: 7px; height: 7px; background: rgba(255,255,255,.35); transition: width .3s; position: relative; overflow: hidden; border-radius: 4px; }
+.hc-apple .dots i.on { width: 30px; background: rgba(255,255,255,.3); }
+.hc-apple .dots i.on::after { content: ''; position: absolute; inset: 0; background: #fff; transform-origin: left; transform: scaleX(0); animation: hub-timer 5s linear forwards; }
+.hc-apple.held .dots i.on::after { animation-play-state: paused; }
+@media (max-width: 500px) { .hc.hc-apple { padding-top: 0; } }
+
+/* beside the phone: the three looks stack vertically so the switch stays narrow enough to fit at the side */
+@media (min-width: 501px) {
+  body:not(.demo-top) .demo .look { flex-direction: column; align-self: stretch; border-radius: 14px; padding: 3px; gap: 3px; }
+  body:not(.demo-top) .demo .look button { border-radius: 11px; text-align: left; padding: 7px 14px; }
+}
+
+/* hero transitions: parallax art (app.js sets .hc-art translateX; the art is wider than the card to have room),
+   and its content rising in one piece after another (no zoom: it distracted) */
+.hc-art { inset: 0 -14%; will-change: transform; }
+/* the shading under the text comes and goes with the text, so a card never shows an empty dark half while it slides in */
+.hc-card::before { opacity: 0; transition: opacity .2s ease; }
+.hc-card.on::before { opacity: 1; transition: opacity .3s ease; }
+.hc-body > * { opacity: 0; transform: translateY(10px); transition: opacity .2s ease, transform .2s ease; }
+.hc-card.on .hc-body > * { opacity: 1; transform: none; transition: opacity .3s ease, transform .35s cubic-bezier(.2, .8, .2, 1); }
+.hc-card.on .hc-body > :nth-child(1) { transition-delay: .04s; }
+.hc-card.on .hc-body > :nth-child(2) { transition-delay: .08s; }
+.hc-card.on .hc-body > :nth-child(3) { transition-delay: .12s; }
+.hc-card.on .hc-body > :nth-child(4) { transition-delay: .16s; }
+.hc-track.instant *, .hc-track.instant *::before, .hc-track.instant { transition: none !important; }
+@media (prefers-reduced-motion: reduce) {
+  .hc-body > *, .hc-card.on .hc-body > * { transition: none; transform: none; }
+}
+
+/* ใหม่ 2 hero: crossfading art, sliding logo + meta, fixed buttons */
+.hf { position: relative; aspect-ratio: 2 / 3.1; margin-bottom: 22px; overflow: hidden; touch-action: pan-y; user-select: none; -webkit-user-select: none; }
+.hf-art { position: absolute; inset: 0; opacity: 0; transition: opacity .7s ease; }
+.hf-art.on { opacity: 1; z-index: 1; }
+/* the outgoing art stays fully shown under the incoming one while it fades in, so the swap never dips to black */
+.hf-art.was { opacity: 1; transition: none; }
+.hf-art img { width: 100%; height: 100%; object-fit: cover; -webkit-user-drag: none; }
+.hf::after { content: ''; position: absolute; inset: 0; z-index: 1; pointer-events: none;
+  background: linear-gradient(rgba(0,0,0,.45), transparent 22%, transparent 50%, rgba(0,0,0,.7) 70%, #000 97%); }
+.hf-body { position: absolute; z-index: 2; left: 0; right: 0; bottom: 34px; display: flex; flex-direction: column; align-items: center; gap: 16px; padding: 0 24px; }
+.hf-logos { position: relative; width: 100%; height: 172px; }
+.hf-slide { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 12px; text-align: center;
+  opacity: 0; transform: translateX(70px); transition: opacity .3s ease, transform .4s cubic-bezier(.2, .8, .2, 1); pointer-events: none; }
+.hf-slide.on { opacity: 1; transform: none; pointer-events: auto; }
+.hf-slide .hc-logo { -webkit-user-drag: none; }
+.hf .dots { position: absolute; z-index: 2; left: 0; right: 0; bottom: 6px; margin: 0; }
+.hf .hc-status { font-size: 15px; }
+.hf-slide .excl-meta { position: static; }
+
+/* new looks (ใหม่ and ใหม่ 2): the NOW exclusive mark is the white NOW wordmark with a magenta play triangle in the O (img/now-mark-tri.png, cut from the logo) on a
+   small dark glass pill in the top-left corner (no backdrop blur: dozens of them on a page made scrolling heavy on iPhones), instead of the pink block; the badge's "NOW" text is hidden */
+body.look-new .nowb {
+  top: 7px; left: 7px; width: 42px; height: 20px; padding: 0; border-radius: 999px; font-size: 0; color: transparent;
+  background: url(/img/now-mark-tri.png) center / auto 9px no-repeat, rgba(16,16,20,.66);
+  box-shadow: inset 0 0 0 .5px rgba(255,255,255,.35), 0 2px 8px rgba(0,0,0,.25);
+}
+body.look-new .when .nowb { width: 40px; height: 19px; }
+
+/* ใหม่ 2: over the full-bleed hero the header pills stay tappable, same size as everywhere else, but sheer frosted glass
+   (the art shows through); once scrolled, the frosted bar takes over */
+body.look-apple .phone:not(.scrolled) .tb-pills a {
+  background: rgba(255,255,255,.12); box-shadow: inset 0 0 0 .5px rgba(255,255,255,.35);
+  backdrop-filter: blur(16px) saturate(180%); -webkit-backdrop-filter: blur(16px) saturate(180%);
+  text-shadow: 0 1px 4px rgba(0,0,0,.45);
+}
+body.look-apple .phone:not(.scrolled) .tb-pills svg { filter: drop-shadow(0 1px 3px rgba(0,0,0,.45)); }
+body.look-apple .hf::after { background: linear-gradient(rgba(0,0,0,.62), rgba(0,0,0,.25) 22%, transparent 34%, transparent 50%, rgba(0,0,0,.7) 70%, #000 97%); }
+
+/* ---------- content detail page (as in the app): a sheet under the status bar ---------- */
+.detail {
+  position: absolute; z-index: 25; inset: 54px 0 0; overflow: hidden; border-radius: 16px 16px 0 0; background: #000;
+  animation: dt-in .3s cubic-bezier(.2,.9,.3,1); transition: transform .25s ease-in, opacity .25s;
+}
+.detail.out { transform: translateY(8%); opacity: 0; }
+@keyframes dt-in { from { transform: translateY(100%); } }
+.dt-scroll { height: 100%; overflow-y: auto; scrollbar-width: none; padding-bottom: 40px; }
+.dt-scroll::-webkit-scrollbar { display: none; }
+.dt-art { position: relative; aspect-ratio: 16 / 9; background: #111; }
+.dt-art img { width: 100%; height: 100%; object-fit: cover; }
+.dt-x { position: absolute; top: 12px; right: 12px; display: grid; place-items: center; width: 40px; height: 40px; padding: 0; border: 0; background: none; cursor: pointer; filter: drop-shadow(0 1px 3px rgba(0,0,0,.5)); }
+.dt-body { padding: 18px var(--pad) 0; }
+.dt-body h1 { margin: 0; font-size: 22px; line-height: 1.3; }
+.dt-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 10px; font-size: 15px; }
+.dt-chip { padding: 3px 9px; border-radius: 5px; background: #333; color: #ddd; font-style: normal; font-size: 14px; }
+.dt-chip.line { background: none; box-shadow: inset 0 0 0 1px #555; }
+.dt-play, .dt-remind {
+  display: flex; align-items: center; justify-content: center; gap: 10px; height: 46px; margin-top: 16px; border-radius: 6px;
+  background: #fff; color: #000; font-size: 17px; font-weight: 700;
+}
+/* an upcoming live event's reminder toggle: white like the watch button, grey once set */
+.dt-remind { width: 100%; border: 0; font-family: inherit; cursor: pointer; }
+.dt-remind.on { background: #333; color: #fff; }
+.dt-note { margin: 8px 0 0; font-size: 13px; color: #9ca3af; text-align: center; }
+/* live: a red Live tag and the date above the title */
+.dt-live { display: inline-flex; margin-bottom: 8px; border-radius: 4px; overflow: hidden; font-size: 14px; }
+.dt-live b { padding: 2px 9px; background: #e50914; }
+.dt-live i { padding: 2px 9px; background: #333; font-style: normal; }
+.dt-genre { margin: 18px 0 0; color: var(--muted); font-weight: 700; }
+.dt-syn { margin: 8px 0 0; font-size: 15px; line-height: 1.6; color: #eee; }
+.dt-wait { display: grid; gap: 8px; }
+.dt-wait i { height: 12px; border-radius: 6px; background: linear-gradient(90deg, #1c1c1c, #2a2a2a, #1c1c1c) 0 0 / 200% 100%; animation: dt-shim 1.2s linear infinite; }
+.dt-wait i:last-child { width: 60%; }
+@keyframes dt-shim { to { background-position: -200% 0; } }
+.dt-acts { display: flex; gap: 8px; margin-top: 26px; }
+.dt-acts button { display: flex; flex-direction: column; align-items: center; gap: 6px; width: 96px; padding: 0; border: 0; background: none; color: #fff; font: inherit; font-size: 13px; font-weight: 500; cursor: pointer; }
+.dt-tabs { display: flex; margin-top: 30px; border-bottom: 1px solid #333; }
+.dt-tabs a { flex: 0 0 50%; padding: 0 0 12px; text-align: center; font-weight: 700; color: #fff; box-shadow: inset 0 -2px #fff; }
+/* a live event's three tabs: only the open one is underlined and white */
+.dt-tabs3 a { flex: 1; padding: 0 4px 12px; font-size: 15px; color: #8e8e93; box-shadow: none; cursor: pointer; white-space: nowrap; }
+.dt-tabs3 a.on { color: #fff; box-shadow: inset 0 -2px #fff; }
+.dt-pane { padding-top: 16px; }
+.dt-pane .dt-grid { padding-top: 0; }
+.dt-pad { padding: 0 var(--pad); }
+.dt-sub { margin: 0 0 10px; padding: 0 var(--pad); font-size: 13px; color: #9ca3af; }
+/* the channel's day from the TV guide: time, programme, Live on the one on air; past ones grey */
+.ch-day { margin: 0; padding: 0 var(--pad); list-style: none; }
+.ch-day li { display: flex; align-items: center; gap: 14px; padding: 12px 0; border-bottom: 1px solid #1f1f1f; font-size: 15px; }
+.ch-day time { flex: none; width: 46px; color: #d1d1d1; font-variant-numeric: tabular-nums; }
+.ch-day span { flex: 1; min-width: 0; }
+.ch-day .live-b { position: static; flex: none; }
+.ch-day li.on { font-weight: 700; }
+.ch-day li.on time { color: #fff; }
+.ch-day li.past { color: #6e6e6e; }
+.ch-day li.past time { color: #6e6e6e; }
+.dt-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; padding: 16px var(--pad) 0; }
+.dt-grid .poster { width: auto; }
+@media (max-width: 500px) { .detail { top: 0; border-radius: 0; } }
+
+/* ---------- mock player (nowPlayer in app.js): the phone turned to landscape, the art standing in for the video ---------- */
+.np { position: absolute; z-index: 70; inset: 0; background: #000; container-type: size; overflow: hidden; transition: opacity .25s; }
+.np.out { opacity: 0; }
+.np-land {
+  position: absolute; left: 50%; top: 50%; width: 100cqh; height: 100cqw; transform: translate(-50%, -50%) rotate(90deg);
+  animation: np-turn .45s cubic-bezier(.2,.9,.3,1);
+}
+@keyframes np-turn { from { transform: translate(-50%, -50%) rotate(0) scale(.45); opacity: 0; } }
+.np-art { width: 100%; height: 100%; object-fit: cover; }
+.np-ui {
+  position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: space-between; padding: 22px 54px 22px;
+  background: linear-gradient(rgba(0,0,0,.7), transparent 30%, transparent 65%, rgba(0,0,0,.75)); transition: opacity .3s;
+}
+.np.idle .np-ui { opacity: 0; }
+.np-ui button { display: grid; place-items: center; padding: 0; border: 0; background: none; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.np-top { display: flex; align-items: center; gap: 10px; }
+.np-tt { display: flex; flex-direction: column; min-width: 0; }
+.np-tt b { font-size: 17px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.np-tt span { font-size: 13px; color: rgba(255,255,255,.75); }
+.np-live { margin-left: auto; padding: 3px 8px; border-radius: 4px; background: #ff2a2a; font-style: normal; font-size: 12px; font-weight: 700; }
+.np-mid { display: flex; justify-content: center; align-items: center; gap: 64px; }
+.np-pp { width: 64px; height: 64px; }
+.np-bot { display: flex; align-items: center; gap: 12px; font-size: 13px; font-variant-numeric: tabular-nums; }
+.np-bar { flex: 1; height: 4px; border-radius: 2px; background: rgba(255,255,255,.3); cursor: pointer; }
+.np-bar i { position: relative; display: block; height: 100%; border-radius: inherit; background: #fff; transition: width .3s linear; }
+.np-bar i::after { content: ''; position: absolute; right: -6px; top: -4px; width: 12px; height: 12px; border-radius: 50%; background: #fff; }
+
+/* ---------- new looks: Live TV and live & upcoming rows, as the TVS NOW mini app draws them ---------- */
+.live-b { position: absolute; z-index: 2; top: 8px; left: 8px; display: inline-flex; align-items: center; gap: 4px; padding: 2px 6px; border-radius: 6px;
+  background: #ff3b3b; font-style: normal; font-size: 11px; font-weight: 700; line-height: 1.35; }
+.live-b b { width: 6px; height: 6px; border-radius: 50%; background: #fff; }
+.ev-card, .tv-card { display: flex; flex-direction: column; align-self: flex-start; color: #fff; }
+.ev-card { width: 248px; }
+.tv-card { width: 264px; }
+.ev-pic, .tv-pic { position: relative; display: block; aspect-ratio: 16 / 9; border-radius: 8px; overflow: hidden; background: #111; }
+.ev-pic > img, .tv-pic > img { width: 100%; height: 100%; object-fit: cover; }
+.ev-time { position: absolute; top: 8px; left: 8px; padding: 2px 6px; border-radius: 6px; background: rgba(0,0,0,.72);
+  font-style: normal; font-size: 11px; font-weight: 600; }
+.ev-comp { margin-top: 7px; font-size: 11px; font-weight: 600; letter-spacing: .03em; text-transform: uppercase; color: #9ca3af;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ev-t { font-size: 13.5px; font-weight: 600; line-height: 1.35; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.tv-tile { display: grid; place-items: center; width: 100%; height: 100%; background: radial-gradient(120% 90% at 30% 20%, #3a0d1e, #14080d 55%, #0b0b0d); }
+.tv-tile img { max-width: 52%; max-height: 42%; object-fit: contain; }
+.tv-lock { position: absolute; top: 8px; right: 8px; display: grid; place-items: center; width: 24px; height: 24px; border-radius: 6px;
+  background: rgba(0,0,0,.72); }
+.tv-left i { position: absolute; right: 8px; bottom: 10px; padding: 2px 6px; border-radius: 6px; background: rgba(0,0,0,.75); font-style: normal; font-size: 11px; font-weight: 700; }
+.tv-left u { position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background: rgba(255,255,255,.25); }
+.tv-left s { display: block; height: 100%; background: #fff; }
+.tv-info { display: flex; align-items: flex-start; gap: 10px; margin-top: 8px; }
+.tv-logo { flex: none; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; overflow: hidden; background: #2a2a2a; }
+.tv-logo img { max-width: 70%; max-height: 62%; object-fit: contain; }
+.tv-info > span:last-child { display: flex; flex-direction: column; min-width: 0; }
+.tv-info b { font-size: 14px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tv-info small { font-size: 12.5px; color: #9ca3af; }
+/* the row heading opens the see more page */
+.more-h { display: flex; align-items: center; width: 100%; padding: 0; border: 0; background: none; color: #fff; font: inherit; text-align: left; cursor: pointer; }
+.more-h span { display: flex; align-items: center; gap: 2px; margin-left: auto; font-size: 13.5px; font-weight: 600; color: #d1d5db; }
+.more-h .chev { width: 22px; height: 22px; margin: 0 -4px 0 0; }
+/* see more pages: pushed in from the right under the status bar, a back button and the title on top */
+.mpage {
+  position: absolute; z-index: 24; inset: 54px 0 0; display: flex; flex-direction: column; background: #000;
+  animation: mp-in .3s cubic-bezier(.2,.9,.3,1); transition: transform .25s ease-in, opacity .25s;
+}
+.mpage.out { transform: translateX(12%); opacity: 0; }
+@keyframes mp-in { from { transform: translateX(100%); } }
+/* ใหม่: the page rises into place and fades in (settling from a touch smaller) rather than sliding from the side, and
+   closes the same way back; ใหม่ 2 keeps the side push */
+body:not(.look-apple) .mpage { animation: mp-rise .38s cubic-bezier(.2,.8,.2,1); transform-origin: 50% 30%;
+  transition: transform .22s ease-in, opacity .22s ease-in; }
+body:not(.look-apple) .mpage.out { transform: translateY(16px) scale(.98); opacity: 0; }
+@keyframes mp-rise { from { transform: translateY(28px) scale(.97); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { body:not(.look-apple) .mpage { animation: iap-fade .2s; } body:not(.look-apple) .mpage.out { transform: none; } }
+.mp-scroll { position: relative; z-index: 1; flex: 1; overflow-y: auto; scrollbar-width: none; padding-bottom: 40px; }
+.mp-scroll::-webkit-scrollbar { display: none; }
+.mp-scroll > .shelf:first-child { margin-top: 6px; }
+.mp-n { font-size: 14px; font-weight: 600; color: #6b7280; }
+.mp-err { padding: 40px var(--pad); color: #9ca3af; text-align: center; }
+.mp-live { padding: 8px var(--pad) 0; }
+.mp-day { display: flex; gap: 8px; padding-top: 24px; }
+.mp-day:first-child { padding-top: 0; }
+.mp-date { flex: none; width: 4.5rem; }
+.mp-date > span { position: sticky; top: 10px; display: flex; flex-direction: column; }
+.mp-date small { font-size: 11px; font-weight: 700; line-height: 1.2; color: #9ca3af; }
+.mp-date small:last-child { font-size: 13px; font-weight: 500; }
+.mp-date b { font-size: 30px; font-weight: 800; line-height: 1; }
+.mp-evs { flex: 1; min-width: 0; display: grid; gap: 20px; }
+.mp-evs .ev-card { width: auto; }
+.mp-evs .ev-pic { border-radius: 16px; box-shadow: 0 4px 16px rgba(0,0,0,.4); }
+.mp-evs .live-b, .mp-evs .ev-time { top: 12px; left: 12px; z-index: 2; }
+.mp-evs .ev-comp { margin-top: 10px; }
+.mp-evs .ev-t { font-size: 15px; -webkit-line-clamp: 3; }
+/* the live page's filter bar (mini app SportFilters): round calendar button + sport tabs; the picked tab is white
+   (magenta is kept for subscribe actions), the calendar a dropdown list of the next 7 days */
+.mp-bar { position: relative; z-index: 3; }
+.mp-filters { display: flex; align-items: center; gap: 8px; padding: 12px var(--pad) 14px; }
+.mp-calb { flex: none; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; background: #1c1c1e; color: #e5e7eb; cursor: pointer; }
+.mp-calb.on { background: #fff; color: #000; }
+.mp-chips { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; }
+.mp-chips::-webkit-scrollbar { display: none; }
+.mp-chips button { flex: none; height: 44px; padding: 0 16px; border: 0; border-radius: 999px; box-shadow: inset 0 0 0 1px rgba(255,255,255,.15);
+  background: none; color: #e5e7eb; font: inherit; font-size: 13px; font-weight: 600; white-space: nowrap; cursor: pointer; }
+.mp-chips button.on { background: #fff; color: #000; box-shadow: none; }
+.mp-cal { position: absolute; top: 52px; left: var(--pad); width: 288px; max-height: 60vh; overflow-y: auto; border-radius: 16px; background: #1c1c1e;
+  box-shadow: inset 0 0 0 1px rgba(255,255,255,.1), 0 20px 50px rgba(0,0,0,.6); animation: iap-fade .15s; }
+.mp-cal button { display: block; width: 100%; padding: 16px 0; border: 0; border-top: 1px solid rgba(255,255,255,.1); background: none; color: #fff;
+  font: inherit; font-size: 17px; font-weight: 700; cursor: pointer; }
+.mp-cal button:first-child { border-top: 0; }
+.mp-cal button.none { color: #4b5563; }
+.mp-cal button.on { color: #000; background: #fff; }
+
+/* ---------- ใหม่ 2's live page, ตารางถ่ายทอดสด (Figma Fix issues 1250:18970) ---------- */
+.sc-top { position: relative; display: flex; align-items: center; height: 44px; padding: 8px 20px; background: #191818; }
+.sc-back { display: grid; place-items: center; width: 20px; height: 20px; padding: 0; border: 0; background: none; cursor: pointer; }
+.sc-top h1 { position: absolute; left: 50%; width: 240px; margin: 0 0 0 -120px; font-size: 16px; font-weight: 400; line-height: 24px; text-align: center;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sc-cats, .sc-days { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; }
+.sc-cats::-webkit-scrollbar, .sc-days::-webkit-scrollbar { display: none; }
+.sc-cats { flex: none; align-items: center; height: 53px; padding: 12px 16px; background: #191818; }
+.sc-cats button { flex: none; padding: 4px 12px; border: 1px solid rgba(255,255,255,.5); border-radius: 6px; background: none; color: #fff;
+  font: inherit; font-size: 14px; line-height: 21px; white-space: nowrap; cursor: pointer; }
+.sc-cats button.on { background: #fff; color: #000; font-weight: 500; }
+.sc-days { flex: none; padding: 16px; background: #000; }
+.sc-days button { flex: none; padding: 4px 12px; border: 1px solid transparent; border-radius: 6px; background: none; color: #6e6e6e;
+  font: inherit; font-size: 16px; font-weight: 500; line-height: 24px; white-space: nowrap; cursor: pointer; }
+.sc-days button.on { background: #3a3a3a; border-color: #3a3a3a; color: #fff; }
+.sched .mp-scroll { padding-bottom: 40px; }
+.sc-sec { padding-bottom: 16px; }
+.sc-sec + .sc-sec { margin-top: 16px; }
+.sc-h { display: flex; align-items: center; gap: 8px; width: 100%; padding: 12px 16px; border: 0; background: #000; color: #fff; font: inherit; text-align: left; cursor: pointer; }
+.sc-av { flex: none; width: 28px; height: 28px; border-radius: 50%; overflow: hidden; background: #191818; }
+.sc-av img { width: 100%; height: 100%; object-fit: cover; }
+.sc-h b { flex: 1; min-width: 0; font-size: 18px; font-weight: 500; line-height: 27px; letter-spacing: .1px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sc-list { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; padding: 0 16px; }
+.sc-row { display: flex; align-items: center; gap: 10px; }
+.sc-pic { position: relative; flex: none; width: 162px; height: 96px; border-radius: 6px; overflow: hidden; background: #191818; }
+.sc-pic > img { width: 100%; height: 100%; object-fit: cover; }
+.sc-badge { position: absolute; z-index: 1; top: 8px; left: 8px; display: flex; align-items: center; gap: 4px; height: 22px; padding: 0 6px; border-radius: 4px;
+  background: rgba(0,0,0,.5); font-style: normal; font-size: 12px; line-height: 18px; color: #fff; }
+/* the title: an optional one-line grey competition, then the event (up to 3 lines) */
+.sc-t { flex: 1; min-width: 0; display: flex; flex-direction: column; font-size: 14px; font-weight: 500; line-height: 21px; color: #fff; }
+.sc-t > span { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.sc-t small + span { -webkit-line-clamp: 2; }
+.sc-ic { flex: none; display: grid; place-items: center; width: 32px; height: 32px; padding: 0; border: 0; border-radius: 24px; background: none; cursor: pointer; }
+.sc-ic.on { background: #3a3a3a; }
+/* section avatar: the competition's logo on white (as the design's OSCARS / LaLiga), or the sport's initial */
+.sc-av { display: grid; place-items: center; color: #fff; background: #3a3a3a; }
+.sc-av.logo { background: #fff; box-shadow: inset 0 0 0 1px #d1d1d1; }
+.sc-av.logo img { width: 72%; height: 72%; object-fit: contain; }
+/* the schedule's tabs + dates (openSchedule) float over the top of the list (which starts below them, --bars) and slide
+   up under the title bar on scroll down: a transform, so the list never moves under the viewer's finger */
+.sched { overflow: hidden; }   /* the bars slide further than the title bar is tall: keep them inside the page */
+.sched .sc-top { z-index: 4; }
+.sc-bars { position: absolute; z-index: 3; top: 44px; left: 0; right: 0; background: #000; will-change: transform;
+  transition: transform .25s cubic-bezier(.2,.8,.2,1); }
+.sched .mp-scroll { padding-top: var(--bars, 118px); }
+@media (prefers-reduced-motion: reduce) { .sc-bars { transition: none; } }
+/* a see more page fills the screen under the status bar: make the bar solid so the home doesn't show through it
+   (it's see-through over the home's hero) – black over the ใหม่ pages, the title bar's grey over the schedule */
+.phone:has(> .mpage) > .statusbar { background: #191818 !important; box-shadow: 0 1px 0 #191818; }   /* the shadow covers the scaled frame's seam */
+.sc-t small { display: block; font-size: 12px; font-weight: 400; line-height: 18px; color: #9ca3af; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ch-day li.me { font-weight: 700; }
+.ch-me { flex: none; padding: 2px 8px; border-radius: 6px; background: #fff; color: #000; font-style: normal; font-size: 12px; font-weight: 700; }
+/* channel and event rows end up a pixel taller than their box (line-height rounding); a sideways row that can also
+   scroll down by that pixel catches the page's vertical scroll, so these rows never scroll vertically */
+.row:has(> .tv-card), .row:has(> .ev-card) { overflow-y: hidden; }
+/* one type scale on every live slide: competition 15 bold, the main line (teams 16 semibold, or the event name 20
+   bold when it isn't a match), kick-off 22 bold, its day 14. A slide that isn't a match (fight nights, a race) puts
+   the kick-off chip and its day on one line under the event name */
+.hm-solo > .hm-when { flex-direction: row; gap: 8px; }
+.tb-pills [data-nav] { cursor: pointer; }
+
+/* ---------- category pages (ภาพยนตร์ / ซีรีส์ / กีฬา pills), Netflix-style: a หมวดหมู่ button, a blurred list ---------- */
+.cat-pick { display: flex; justify-content: center; padding: 14px var(--pad) 18px; }
+.cat-btn { display: flex; align-items: center; gap: 10px; max-width: 100%; height: 40px; padding: 0 16px; border: 0; border-radius: 8px;
+  box-shadow: inset 0 0 0 1px rgba(255,255,255,.18); background: rgba(255,255,255,.08); color: #fff; font: inherit; font-size: 16px; font-weight: 500; cursor: pointer; }
+.cat-btn span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cat-btn svg { flex: none; }
+.cat .shelf { margin-bottom: 26px; }
+.cat-grid { padding-top: 0; }
+.cat-evs { display: grid; gap: 20px; padding: 0 var(--pad); }
+.cat-evs .ev-card { width: auto; }
+.cat-evs .ev-pic { border-radius: 12px; }
+/* the category list: full screen over a blur of the page, names centred, the current one bold white, ✕ at the bottom */
+.cat-menu { position: absolute; z-index: 6; inset: 0; display: flex; flex-direction: column; background: rgba(20,20,22,.72);
+  backdrop-filter: blur(24px); -webkit-backdrop-filter: blur(24px); animation: iap-fade .2s ease-out; transition: opacity .2s; }
+.cat-menu.out { opacity: 0; }
+.cat-list { flex: 1; overflow-y: auto; scrollbar-width: none; display: flex; flex-direction: column; align-items: center; padding: 60px var(--pad) 20px;
+  -webkit-mask-image: linear-gradient(transparent, #000 60px, #000 calc(100% - 80px), transparent); mask-image: linear-gradient(transparent, #000 60px, #000 calc(100% - 80px), transparent); }
+.cat-list::-webkit-scrollbar { display: none; }
+.cat-list button { flex: none; padding: 16px 10px; border: 0; background: none; color: rgba(255,255,255,.7); font: inherit; font-size: 18px; text-align: center; cursor: pointer; }
+.cat-list button.on { color: #fff; font-weight: 700; }
+.cat-x { flex: none; display: grid; place-items: center; width: 56px; height: 56px; margin: 6px auto 34px; padding: 0; border: 0; border-radius: 50%; background: none; cursor: pointer; }
+.cat-x svg { width: 34px; height: 34px; }
+
+/* ---------- the กีฬา page and a sport's own page (Sport wireframes without the hero) ---------- */
+.sp-block { margin-bottom: 30px; }
+.sp-block > .row { margin-bottom: 22px; }
+.sp-block .shelf { margin-bottom: 14px; }
+.sp-h { gap: 10px; }
+.sp-h > span { flex: 1; min-width: 0; font-weight: 600; }
+.sp-name { flex: 1; min-width: 0; display: flex; align-items: center; gap: 2px; padding: 0; border: 0; background: none; color: #fff;
+  font: inherit; font-weight: 600; text-align: left; cursor: pointer; }
+.sp-name .chev { flex: none; width: 20px; height: 20px; margin: 0; }
+.sp-fix { flex: none; display: flex; align-items: center; gap: 6px; height: 32px; padding: 0 12px 0 10px; border: 0; border-radius: 999px;
+  box-shadow: inset 0 0 0 1px rgba(255,255,255,.28); background: none; color: #fff; font: inherit; font-size: 13px; font-weight: 500; cursor: pointer; }
+.sp-fix svg { width: 15px; height: 15px; }
+.sp-fix:active { background: rgba(255,255,255,.1); }
+.hm-shield { font-size: 0; }
+/* poster rails as in the mini app, three across with the next one peeking in: on the category and sport pages, and
+   the home's plain poster rows in the new looks (the oversized vertical series row and CP's True Exclusive keep their own cards) */
+.cat, body.look-new #screen { container-type: inline-size; }
+.cat .row:has(> .poster), body.look-new #screen .shelf:not(.hub):not(.bgh):not(.shorts):not(.tx) > .row:has(> .poster) { gap: 10px; }
+.cat .row > .poster, body.look-new #screen .shelf:not(.hub):not(.bgh):not(.shorts):not(.tx) > .row > .poster { width: calc((100cqw - 2 * var(--pad) - 20px) / 3 - 6px); border-radius: 6px; }
+.cat .row > .poster .nowb, body.look-new #screen .shelf:not(.hub):not(.bgh):not(.shorts):not(.tx) > .row > .poster .nowb { transform: scale(.85); transform-origin: top left; }
+/* the partner hub (iQIYI / WeTV / Viu) and the brand bands (Lemino, The Voice) too: their posters the same size as the
+   plain rows, so a band shows two titles beside its logo */
+body.look-new #screen .hub .row:has(> .poster) { gap: 10px; }
+body.look-new #screen .hub .row > .poster { width: calc((100cqw - 2 * var(--pad) - 20px) / 3 - 6px); border-radius: 6px; }
+
+/* a sport's / team's page: band in the sport's colour, week schedule, teams */
+.sp-band { display: flex; align-items: center; gap: 16px; margin: 0 0 24px; padding: 22px var(--pad) 22px;
+  background: linear-gradient(135deg, var(--tint), color-mix(in srgb, var(--tint) 35%, #000)); }
+.sp-band h2 { margin: 0; font-size: 24px; font-weight: 700; line-height: 1.2; }
+.sp-band p { margin: 4px 0 0; font-size: 14px; color: rgba(255,255,255,.85); }
+.sp-band small { display: block; margin-top: 8px; font-size: 12.5px; color: rgba(255,255,255,.7); }
+.sb-mark { flex: none; display: grid; place-items: center; width: 64px; height: 64px; border-radius: 50%; overflow: hidden; background: rgba(255,255,255,.14); color: #fff; }
+.sb-mark svg { width: 30px; height: 30px; }
+.sb-mark.logo, .tm-badge.sb-mark { background: #fff; }
+.sb-mark.logo img { width: 72%; height: 72%; object-fit: contain; }
+.tm-row { gap: 14px; }
+.tm { flex: none; display: flex; flex-direction: column; align-items: center; gap: 8px; width: 76px; padding: 0; border: 0; background: none;
+  color: #e5e7eb; font: inherit; font-size: 12px; text-align: center; cursor: pointer; }
+.tm > span:last-child { width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tm-badge { display: grid; place-items: center; width: 68px; height: 68px; border-radius: 50%; overflow: hidden; background: #fff; }
+.tm-badge img { width: 74%; height: 74%; object-fit: contain; }
+.tm-badge.flag img { width: 100%; height: 100%; object-fit: cover; }
+.tm-badge .hm-crest { width: 100%; height: 100%; box-shadow: none; }
+.tm-badge.sb-mark { width: 64px; height: 64px; }
+/* a past match's composed picture (epArt): the series picture dimmed, a panel with the date, two crests and a play
+   button between, the names, and the FULL MATCH / HIGHLIGHTS bar along the bottom */
+.ep-pic > img { transform: scale(1.15); filter: blur(7px) brightness(.6) saturate(1.2); }   /* the series' own lettering blurred away */
+.ep-box { position: absolute; left: 50%; top: 46%; transform: translate(-50%, -50%); display: flex; flex-direction: column; align-items: center; gap: 4px;
+  width: 62%; padding: 6px 8px 7px; border-radius: 8px; box-shadow: inset 0 0 0 1px rgba(255,255,255,.55); background: rgba(10,20,70,.3); }
+.ep-box small { font-size: 10px; font-weight: 700; letter-spacing: .04em; color: #fff; }
+.ep-vs { display: flex; align-items: center; gap: 8px; }
+.ep-vs .tm-badge { width: 38px; height: 38px; }
+.ep-vs > i { display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: #fff; }
+.ep-names { display: flex; justify-content: space-between; gap: 6px; width: 100%; }
+.ep-names b { flex: 1; font-size: 9px; font-weight: 700; text-align: center; text-transform: uppercase; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ep-one { font-size: 12px; text-align: center; }
+.ep-tag { position: absolute; left: 50%; bottom: 7px; transform: translateX(-50%); padding: 1px 10px; border: 1px solid rgba(255,255,255,.9); border-radius: 2px;
+  background: #0d1a5c; font-style: normal; font-size: 11px; font-weight: 800; letter-spacing: .02em; white-space: nowrap; }
+/* a club's real crest on the hero's match card (crest): a white disc like the round badges elsewhere */
+.hm-flag.hm-badge { width: 56px; height: 56px; padding: 7px; border-radius: 50%; background: #fff; object-fit: contain; }
+
+/* ---------- tablet (body.dev-tablet, the demo's แท็บเล็ต / ?device=tablet; app.js DEVICE) ----------
+   An 11" iPad in landscape, 1180×820 points. Same cards at the same sizes, so more fit across (TVS NOW design system
+   §7); wider gutters; a wide, shorter hero; content pages as a centred sheet over the dimmed home; the player upright.
+   iPad's status bar is 24pt, so everything that sat under the phone's 54pt bar moves up. */
+body.dev-tablet { --pad: 32px; }
+body.dev-tablet .phone { width: 1180px; height: 820px; border-radius: 30px; box-shadow: 0 0 0 16px #0c0c0d, 0 0 0 18px #3b3b40, 0 40px 90px rgba(0,0,0,.6); }
+body.dev-tablet .statusbar { height: 24px; padding: 0 24px; font-size: 13px; }
+body.dev-tablet .sb-right { gap: 6px; font-size: 12px; }
+body.dev-tablet .sb-right svg { width: 15px; height: 10px; }
+body.dev-tablet .sb-batt { font-size: 11px; line-height: 15px; padding: 0 4px; }
+body.dev-tablet .topbar { top: 24px; padding: 8px var(--pad) 12px; }
+body.dev-tablet.look-new .phone.scrolled .topbar::before { top: -24px; }
+body.dev-tablet .tb-icons { padding-right: 0; }
+body.dev-tablet.look-new .tb-pills { margin: 12px calc(-1 * var(--pad)) 0; padding: 0 var(--pad); }
+body.dev-tablet .homebar { width: 320px; margin-left: -160px; }
+/* the tab bar: a floating capsule centred under the content, not edge to edge */
+body.dev-tablet .tabbar { --w: 460px; left: calc(50% - 230px); bottom: 22px; }
+body.dev-tablet .phone.min .tabbar { --w: 54px; left: calc(50% - 27px); }
+body.dev-tablet .phone::after { height: 110px; }
+
+/* heroes */
+body.dev-tablet .slide img { aspect-ratio: 1180 / 600; object-position: 50% 25%; }
+body.dev-tablet .slide::after { aspect-ratio: 1180 / 600; }
+body.dev-tablet .slide-body p { max-width: 560px; }
+body.dev-tablet .hc { padding-top: 132px; }
+/* ใหม่: one wide card in the middle with its neighbours peeking at the sides (Disney+ on iPad / web): the wide picture,
+   logo, meta and buttons at the left over a side shade, a live event's picture framed at the right */
+body.dev-tablet .hc:not(.hc-apple) .hc-track { --hc-w: calc(100cqw - 112px); gap: 16px; }
+body.dev-tablet .hc:not(.hc-apple) .hc-card { aspect-ratio: 1068 / 440; border-radius: 18px; transform: scale(.96); }
+body.dev-tablet .hc:not(.hc-apple) .hc-card.on { transform: none; }
+body.dev-tablet .hc:not(.hc-apple) .hc-art { inset: 0 -12%; }   /* room for the parallax at this width */
+body.dev-tablet .hc:not(.hc-apple) .hc-art.lv { inset: 0; }
+body.dev-tablet .hc:not(.hc-apple) .hc-card::before,
+body.dev-tablet .hc:not(.hc-apple) .hc-live.hc-card::before {
+  background: linear-gradient(90deg, rgba(10,10,14,.88), rgba(10,10,14,.5) 36%, transparent 62%), linear-gradient(transparent 55%, rgba(10,10,14,.55));
+}
+body.dev-tablet .hc:not(.hc-apple) .hc-body { top: 0; right: auto; width: 470px; justify-content: center; align-items: flex-start; padding: 0 0 0 52px; text-align: left; }
+body.dev-tablet .hc:not(.hc-apple) .hc-logo { max-width: 380px; max-height: 140px; object-position: left bottom; }
+body.dev-tablet .hc:not(.hc-apple) :is(.hc-feed, .hc-own) .hc-logo { width: 380px; height: 130px; }
+body.dev-tablet .hc:not(.hc-apple) .excl-meta { justify-content: flex-start; }
+body.dev-tablet .hc:not(.hc-apple) .lv .lv-frame { left: auto; right: 44px; top: 50%; width: 520px; transform: translateY(-50%) !important; }
+body.dev-tablet .hc:not(.hc-apple) .hm { align-items: flex-start; }
+body.dev-tablet .hc:not(.hc-apple) .hm-solo { justify-items: start; }
+body.dev-tablet .hc:not(.hc-apple) .hm-event { text-align: left; }
+/* ใหม่ 2: Apple TV on iPad – the wide picture full bleed, the logo, meta and buttons at the bottom left */
+body.dev-tablet .hf, body.dev-tablet .hc-apple .hc-card { aspect-ratio: 1180 / 640; }
+body.dev-tablet .hf-body { align-items: flex-start; right: auto; width: 520px; bottom: 44px; padding: 0 0 0 48px; }
+body.dev-tablet .hf-slide { align-items: flex-start; text-align: left; }
+body.dev-tablet .hf-slide .hc-logo { max-width: 420px; max-height: 150px; object-position: left bottom; }
+body.dev-tablet .hf-slide .excl-meta { justify-content: flex-start; }
+body.dev-tablet .hf::after, body.dev-tablet .hc-apple .hc-card::before {
+  background: linear-gradient(rgba(0,0,0,.5), transparent 20%), linear-gradient(transparent 55%, rgba(0,0,0,.75) 85%, #000),
+    linear-gradient(90deg, rgba(0,0,0,.6), transparent 55%);
+}
+body.dev-tablet .hc-apple .hc-body { align-items: flex-start; right: auto; width: 520px; padding: 0 0 44px 48px; text-align: left; }
+body.dev-tablet .hc-apple .hc-logo { max-width: 420px; max-height: 150px; }
+body.dev-tablet .hc-apple .excl-meta { justify-content: flex-start; }
+body.dev-tablet .hc-apple .dots, body.dev-tablet .hf .dots { justify-content: flex-end; padding-right: 48px; }
+/* live slides on the wide hero: the event's picture framed at the right, its card at the left */
+body.dev-tablet .hf-art.lv .lv-frame { left: auto; right: 48px; top: 96px; width: 560px; }
+body.dev-tablet .hc-apple .lv .lv-frame { left: auto; right: 48px; top: 96px; width: 560px; }
+body.dev-tablet .hc-apple.hc .hc-live .hc-body, body.dev-tablet .hf .hm { width: 420px; }
+/* ใหม่ sizes rail posters as a third of the screen; on a tablet they keep a poster's size, about seven across */
+body.dev-tablet .cat .row > .poster, body.dev-tablet.look-new #screen .shelf:not(.hub):not(.bgh):not(.shorts):not(.tx) > .row > .poster,
+body.dev-tablet.look-new #screen .hub .row > .poster { width: 148px; }
+/* a live slide's card on the wide hero lines up left with the titles' */
+body.dev-tablet .hf .hm, body.dev-tablet .hc-apple .hm { align-items: flex-start; }
+body.dev-tablet .hf .hm-solo, body.dev-tablet .hc-apple .hm-solo { justify-items: start; }
+body.dev-tablet .hf .hm-event, body.dev-tablet .hc-apple .hm-event { text-align: left; }
+body.dev-tablet .bgh-img { aspect-ratio: 1180 / 440; }
+body.dev-tablet .bgh-body { margin-top: -140px; }
+
+/* content detail: a centred sheet; the dimmed space around it closes it */
+body.dev-tablet .detail { inset: 24px 0 0; border-radius: 0; background: rgba(0,0,0,.72); overflow: visible; }
+body.dev-tablet .detail .dt-scroll { width: 720px; margin: 24px auto 0; height: calc(100% - 24px); border-radius: 16px 16px 0 0; background: #000; box-shadow: 0 20px 60px rgba(0,0,0,.6); }
+body.dev-tablet .dt-art { border-radius: 16px 16px 0 0; overflow: hidden; }
+body.dev-tablet .dt-grid { grid-template-columns: repeat(5, 1fr); }
+
+/* see more and category pages: full width; lists go to columns */
+body.dev-tablet .mpage, body.dev-tablet .pk-page { inset: 24px 0 0; }
+body.dev-tablet .mp-evs, body.dev-tablet .cat-evs { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px 20px; align-items: start; }
+body.dev-tablet .sc-list { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 20px; padding: 0 var(--pad); }
+body.dev-tablet .pk-scroll { width: 640px; margin: 0 auto; padding-left: 0; padding-right: 0; }
+body.dev-tablet .as-sheet { justify-content: center; }
+body.dev-tablet .as-card { max-width: 480px; }
+
+/* the player: the tablet is already landscape, so no quarter turn */
+body.dev-tablet .np-land { width: 100cqw; height: 100cqh; transform: translate(-50%, -50%); }
+@keyframes np-turn-tab { from { transform: translate(-50%, -50%) scale(.6); opacity: 0; } }
+body.dev-tablet .np-land { animation-name: np-turn-tab; }
+
+/* a real tablet: full screen like a phone, no frame */
+body.dev-tablet.dev-real { display: block; padding: 0; background: var(--bg); }
+body.dev-tablet.dev-real .phone { position: fixed; inset: 0; width: auto; height: auto; border-radius: 0; box-shadow: none; }
+body.dev-tablet.dev-real .homebar { display: none; }
+body.dev-real .demo { position: fixed; z-index: 90; top: auto; bottom: 90px; left: 12px; }
+@media (max-width: 500px) { .demo .look:has([data-d]) { display: none; } }   /* a phone is a phone */
