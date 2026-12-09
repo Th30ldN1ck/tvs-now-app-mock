@@ -286,7 +286,7 @@ function wireHeroCards(screen) {
     const mid = track.scrollLeft + track.clientWidth / 2, w = cards[1].offsetWidth;
     cards.forEach((c, i) => {
       const d = (c.offsetLeft + w / 2 - mid) / w;
-      if (Math.abs(d) < 2) arts[i].style.transform = `translateX(${(-d * 18).toFixed(2)}%)`;
+      if (Math.abs(d) < 2) arts[i].style.transform = `translateX(${(-d * (TABLET() ? 5 : 18)).toFixed(2)}%)`;   // tablet: a smaller shift, so less overscan to crop the wide card
     });
   };
   let raf;

@@ -948,7 +948,8 @@ body.dev-tablet .hc { padding-top: 132px; }
 body.dev-tablet .hc:not(.hc-apple) .hc-track { --hc-w: calc(100cqw - 112px); gap: 16px; }
 body.dev-tablet .hc:not(.hc-apple) .hc-card { aspect-ratio: 1068 / 440; border-radius: 18px; transform: scale(.96); }
 body.dev-tablet .hc:not(.hc-apple) .hc-card.on { transform: none; }
-body.dev-tablet .hc:not(.hc-apple) .hc-art { inset: 0 -12%; }   /* room for the parallax at this width */
+body.dev-tablet .hc:not(.hc-apple) .hc-art { inset: 0 -5%; }   /* room for the tablet's smaller parallax */
+body.dev-tablet .hc:not(.hc-apple) .hc-art img { object-position: 50% 22%; }   /* the wide crop keeps heads, not chests */
 body.dev-tablet .hc:not(.hc-apple) .hc-art.lv { inset: 0; }
 body.dev-tablet .hc:not(.hc-apple) .hc-card::before,
 body.dev-tablet .hc:not(.hc-apple) .hc-live.hc-card::before {
