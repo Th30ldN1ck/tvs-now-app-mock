@@ -884,3 +884,20 @@ a.plan-deal { cursor: pointer; }
 #priv .rw-foot strong { font-size: var(--fs-price); font-weight: 700; }
 #priv .rw-foot strong small, #priv .rw-foot strong s, #priv .plan-cur-t strong small, #priv .plan-cur-t strong s { font-size: var(--fs-tag); font-weight: 400; }
 #priv .ev-foot small b, #priv .rw-foot small b { font-size: inherit; }
+
+/* brand colour, sparingly: inside the tab the True gradient is kept for the membership card, the recommended plan
+   (border + its สมัคร), the watch meter and the True-price line; everything else is neutral, so those lead */
+#priv .rw-ico { background: rgba(255,255,255,.1); }
+#priv .rw-foot button { background: #fff; color: #141414; }
+#priv .rw.plan.rec .rw-foot button { background: var(--ci); color: #fff; }
+#priv .rw-foot button.ghost, #priv .rw-foot button.on, #priv .rw.claimed .rw-foot button { background: rgba(255,255,255,.14); color: #fff; }
+#priv .rw-foot button:disabled { background: rgba(255,255,255,.12); color: rgba(255,255,255,.6); }
+#priv .plan-top em:not(.on) { background: rgba(255,255,255,.14); }
+#priv .ev-kind, #priv .pv-tag { background: rgba(0,0,0,.6); color: #fff; }
+#priv .q-side em { background: none; color: #fff; }
+#priv .pv-bar i { background: rgba(255,255,255,.85); }
+#priv .ck.today i { background: #fff; color: #141414; box-shadow: 0 0 0 2px #000, 0 0 0 3.5px #fff; animation: ck-pulse-w 1.6s ease-in-out infinite; }
+@keyframes ck-pulse-w { 50% { box-shadow: 0 0 0 2px #000, 0 0 0 3.5px #fff, 0 0 16px rgba(255,255,255,.45); } }
+#priv .wm-x { background: rgba(255,255,255,.12); }
+#priv .pv-cp em, #priv .ent-go { color: #fff; font-weight: 700; }
+#priv .ent-more { background: none; color: var(--muted); }
