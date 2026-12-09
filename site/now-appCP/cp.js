@@ -164,7 +164,8 @@ const pvPoster = (it, tag, need) => can(need)
 
 const checkins = g => CHECKIN.map((p, d) => {
   const state = g && d < g.today ? 'done' : g && d === g.today ? 'today' : '';
-  return `<button class="ck ${state}" ${state === 'today' ? 'data-checkin' : 'disabled'}>
+  const gift = d === 6 && g && state !== 'done';
+  return `<button class="ck ${state}${gift ? ' gift' : ''}" ${state === 'today' ? 'data-checkin' : gift ? 'data-box' : 'disabled'}>
     <i>${state === 'done' ? I.check : d === 6 ? I.gift : `+${p}`}</i><span>${state === 'today' ? 'วันนี้' : `วันที่ ${d + 1}`}</span></button>`;
 }).join('');
 
@@ -662,6 +663,133 @@ function checkIn(btn) {
   floatUp(btn, `+${gain}`);
   document.querySelector('[data-streak]').textContent = g.streak;
   addPoints(gain);
+  if (g.today === 7) setTimeout(boxSheet, 700);   // the 7th day: the box opens for real
+}
+
+// Day 7's mystery box: a week of check-ins opens one box with a random prize (free, never bought: no loot boxes for money).
+// Before day 7 the gift shows what could be inside and how many days are left, with a demo button to open it now.
+// One box a week (`g.box` = what came out); weights add up to 100
+const BOX = [
+  { w: 40, pts: 150, t: '150 TruePoint', s: 'เข้าบัญชีแล้ว' },
+  { w: 20, pts: 300, t: '300 TruePoint', s: 'เข้าบัญชีแล้ว' },
+  { w: 20, cafe: true, t: 'คูปอง All Café 25 บาท', s: 'อยู่ในใช้ได้เลยแล้ว · ใช้ที่ 7-Eleven ทุกสาขา' },
+  { w: 15, t: 'สิทธิ์ลุ้นบัตร The Voice Live', s: 'ประกาศผลหลังไลฟ์รอบสุดท้าย', rare: true },
+  { w: 5, pts: 1000, t: '1,000 TruePoint', s: 'รางวัลใหญ่ประจำสัปดาห์', rare: true },
+];
+const boxDraw = () => { let r = Math.random() * 100; return BOX.find(b => (r -= b.w) < 0) || BOX[0]; };
+// the box with its burst: soft light rays, a few sparkles while it shakes, a little confetti out of the box
+const CONF = ['#ee1c25', '#ff4fae', '#8a2be2', '#45b9ff', '#fff', '#ffd23f'];
+const boxArt = () => `<div class="mb"><i class="mb-rays"></i><i class="mb-glow"></i>${Array.from({ length: 6 }, (_, i) => `<i class="mb-spark" style="--a:${i * 60 + 15}deg;--dl:${i * .14}s"></i>`).join('')}<span class="mb-lid"></span><span class="mb-body"></span>${Array.from({ length: 16 }, (_, i) => `<i class="mb-bit${i % 3 ? '' : ' strip'}" style="--x:${Math.round(Math.sin(i * 2.4) * (40 + (i * 53) % 70))}px;--y:${-(60 + (i * 37) % 60)}px;--r:${(i * 97) % 720 - 360}deg;--dl:${(i % 6) * .03}s;--c:${CONF[i % CONF.length]}"></i>`).join('')}</div>`;
+// Sharing the prize, the way apps do it: a share card (an image made to look good in LINE / IG, with the invite on it)
+// handed to the phone's own share sheet (navigator.share). In the desktop demo frame, where there's no phone sheet,
+// a look-alike of the iOS one (`iosShare`) opens inside the phone instead.
+const INVITE_URL = 'https://now.truevisions.co.th/invite/TV4821';
+const isTouchPhone = () => matchMedia('(pointer: coarse)').matches && !!navigator.share;
+function shareCard(b) {
+  const W = 1080, H = 1350, c = document.createElement('canvas'), x = c.getContext('2d');
+  c.width = W; c.height = H;
+  const font = (w, px) => `${w} ${px}px 'Better Together', sans-serif`;
+  const ci = (x0, y0, x1, y1) => { const g = x.createLinearGradient(x0, y0, x1, y1); [['0', '#ee1c25'], ['.34', '#d6006f'], ['.66', '#8a2be2'], ['1', '#0095ff']].forEach(([o, col]) => g.addColorStop(+o, col)); return g; };
+  const rr = (X, Y, w, h, r) => { x.beginPath(); x.roundRect(X, Y, w, h, r); };
+  const logo = new Image(); logo.src = '/img/tvs-logo.png';
+  return Promise.all([document.fonts.load(font(700, 40)), document.fonts.load(font(400, 40)), logo.decode().catch(() => {})]).then(() => {
+    x.fillStyle = '#0c0c0e'; x.fillRect(0, 0, W, H);
+    [[180, 160, '#d6006f'], [940, 1180, '#0095ff'], [540, 520, '#8a2be2']].forEach(([X, Y, col]) => {
+      const g = x.createRadialGradient(X, Y, 0, X, Y, 620); g.addColorStop(0, col + '66'); g.addColorStop(1, col + '00'); x.fillStyle = g; x.fillRect(0, 0, W, H);
+    });
+    // soft rays behind the box
+    x.save(); x.translate(W / 2, 470); x.globalAlpha = b.rare ? .15 : .1;
+    for (let i = 0; i < 24; i++) { x.rotate(Math.PI / 12); x.fillStyle = i % 2 ? '#ff4fae' : (b.rare ? '#ffd23f' : '#45b9ff'); x.beginPath(); x.moveTo(0, 0); x.lineTo(-26, -560); x.lineTo(26, -560); x.fill(); }
+    x.restore();
+    if (logo.naturalWidth) x.drawImage(logo, 72, 64, 216, 120);
+    // the open box: body, ribbon, the lid tipped off to the side
+    rr(W / 2 - 150, 430, 300, 210, 26); x.fillStyle = ci(W / 2 - 150, 430, W / 2 + 150, 640); x.fill();
+    x.fillStyle = 'rgba(255,255,255,.9)'; x.fillRect(W / 2 - 22, 430, 44, 210);
+    x.save(); x.translate(W / 2 + 40, 360); x.rotate(-.35); rr(-170, -36, 340, 72, 20); x.fillStyle = ci(-170, -36, 170, 36); x.fill(); x.fillStyle = 'rgba(255,255,255,.9)'; x.fillRect(-22, -36, 44, 72); x.restore();
+    [[-60, -10, '#ffd23f'], [70, -60, '#45b9ff'], [-120, 30, '#ff4fae'], [130, 10, '#fff'], [10, -90, '#ee1c25']].forEach(([dx, dy, col]) => { x.fillStyle = col; x.fillRect(W / 2 + dx, 380 + dy, 18, 18); });
+    x.textAlign = 'center';
+    x.fillStyle = 'rgba(255,255,255,.7)'; x.font = font(400, 46); x.fillText('เปิดกล่องสุ่มวันที่ 7 ได้', W / 2, 760);
+    let px = 112; x.font = font(700, px); while (x.measureText(b.t).width > 940) x.font = font(700, px -= 6);
+    x.fillStyle = ci(W / 2 - 470, 0, W / 2 + 470, 0); x.fillText(b.t, W / 2, 870);
+    if (b.rare) { rr(W / 2 - 80, 900, 160, 52, 26); x.fillStyle = ci(W / 2 - 80, 0, W / 2 + 80, 0); x.fill(); x.fillStyle = '#fff'; x.font = font(700, 30); x.fillText('หายาก', W / 2, 937); }
+    x.fillStyle = 'rgba(255,255,255,.55)'; x.font = font(400, 34); x.fillText('เช็กอินครบ 7 วัน บน TrueVisions NOW', W / 2, b.rare ? 1010 : 950);
+    // the invite travels with the picture
+    rr(72, 1080, W - 144, 196, 32); x.fillStyle = 'rgba(255,255,255,.07)'; x.fill(); x.lineWidth = 4; x.strokeStyle = ci(72, 0, W - 72, 0); x.stroke();
+    x.fillStyle = '#fff'; x.font = font(700, 44); x.fillText('มาดูด้วยกัน รับ 100 TruePoint ทั้งคู่', W / 2, 1165);
+    x.fillStyle = 'rgba(255,255,255,.6)'; x.font = font(400, 32); x.fillText('สมัคร TrueVisions NOW ผ่านลิงก์ของเพื่อน', W / 2, 1225);
+    return new Promise(r => c.toBlob(r, 'image/png'));
+  });
+}
+function shareText(b) { return `เปิดกล่องสุ่มบน TrueVisions NOW ได้ ${b.t}! สมัครผ่านลิงก์นี้ รับ 100 TruePoint ทั้งคู่`; }
+// the iOS share sheet, as it looks in dark mode: the item, people you message (here LINE chats), apps, actions
+function iosShare(b, blob, done) {
+  const url = blob ? URL.createObjectURL(blob) : '';
+  const av = (n, cols) => `<span class="ios-av" style="--a:${cols[0]};--b:${cols[1]}">${n.slice(0, 1)}<i class="ios-badge"></i></span>`;
+  const people = [['ครอบครัว', ['#ff9f0a', '#ff375f']], ['แก๊งเพื่อนสนิท', ['#64d2ff', '#5e5ce6']], ['ต้น', ['#30d158', '#0a84ff']], ['มายด์', ['#bf5af2', '#ff375f']]];
+  const apps = [['AirDrop', 'airdrop'], ['Messages', 'msg'], ['LINE', 'line'], ['Instagram', 'ig'], ['Facebook', 'fb'], ['เพิ่มเติม', 'more']];
+  const el = document.createElement('div');
+  el.className = 'ios-share';
+  el.innerHTML = `<div class="ios-card">
+    <div class="ios-head">${url ? `<img src="${url}" alt="">` : ''}<span><b>${esc(shareText(b).split('!')[0])}</b><small>now.truevisions.co.th</small><em>ตัวเลือก ›</em></span><button class="ios-x" aria-label="ปิด">✕</button></div>
+    <div class="ios-row ios-people"><button data-ios><span class="ios-av ios-airdrop"></span>AirDrop</button>${people.map(([n, c]) => `<button data-ios>${av(n, c)}${n}</button>`).join('')}</div>
+    <div class="ios-row ios-apps">${apps.map(([n, k]) => `<button data-ios><span class="ios-app ios-${k}"></span>${n}</button>`).join('')}</div>
+    <div class="ios-list"><button data-ios-copy>คัดลอก<i>⧉</i></button><button data-ios>บันทึกรูปภาพ<i>⤓</i></button></div>
+  </div>`;
+  const close = shared => { el.classList.add('out'); setTimeout(() => { el.remove(); url && URL.revokeObjectURL(url); }, 260); if (shared) done(); };
+  el.addEventListener('click', e => {
+    if (e.target === el || e.target.closest('.ios-x')) return close(false);
+    const cp = e.target.closest('[data-ios-copy]');
+    if (cp) { try { navigator.clipboard.writeText(`${shareText(b)} ${INVITE_URL}`); } catch (x) {} cp.firstChild.textContent = 'คัดลอกแล้ว'; return setTimeout(() => close(true), 600); }
+    if (e.target.closest('[data-ios]')) close(true);
+  });
+  return phoneAdd(el);
+}
+function boxSheet() {
+  const g = GAME(), left = 7 - g.today;
+  const prizeHtml = b => `<div class="mb-prize${b.rare ? ' rare' : ''}">${b.rare ? '<em>หายาก</em>' : ''}<b>${b.t}</b><span>${b.s}</span></div>`;
+  const closed = () => `${boxArt()}<h3>กล่องสุ่มวันที่ 7</h3>
+    <p>${left > 0 ? `เช็กอินอีก ${left} วัน เปิดได้ 1 กล่อง` : 'เช็กอินครบ 7 วันแล้ว เปิดได้เลย'}</p>
+    <div class="mb-odds">${BOX.map(b => `<span${b.rare ? ' class="rare"' : ''}>${b.t}</span>`).join('')}</div>
+    <div class="pv-join"><button class="pv-cta" data-box-open><b>${left > 0 ? 'ลองเปิดกล่อง' : 'เปิดกล่อง'}</b>${left > 0 ? '<span>เดโม</span>' : ''}</button></div>`;
+  // `fresh`: just opened, so the burst plays; reopening later shows the prize quietly
+  const opened = (b, fresh) => `${boxArt().replace('class="mb"', `class="mb open${fresh ? '' : ' still'}${b.rare ? ' rare' : ''}"`)}<h3 class="mb-h">${b.rare ? 'ว้าว! ได้รางวัลหายาก' : 'ยินดีด้วย!'}</h3>${prizeHtml(b)}
+    <div class="pv-join">${b.cafe ? '<button class="pv-cta" data-box-cafe><b>ดูคูปอง</b></button>' : ''}<button class="pv-cta${b.cafe ? '2' : ''}" data-box-share><b>แชร์ให้เพื่อน</b><span>เพื่อนสมัครผ่านลิงก์ รับ 100 TruePoint ทั้งคู่</span></button></div>
+    <p class="mb-next">กล่องใหม่มาอีกครั้งเมื่อเช็กอินครบสัปดาห์หน้า</p>`;
+  let pic = null, picP = null;   // the share card, made as soon as the prize is known so a tap shares at once (iOS needs the tap)
+  const makeCard = b => { picP = shareCard(b).then(bl => pic = bl).catch(() => null); };
+  if (g.box) makeCard(g.box);
+  const sh = sheet(g.box ? opened(g.box) : closed(), (e, sh) => {
+    const card = sh.querySelector('.vh-sheet');
+    if (e.target.closest('[data-box-cafe]')) { sh.remove(); return useReward({ dataset: { use: 'cafe' } }); }
+    const shb = e.target.closest('[data-box-share]');
+    if (shb) {
+      const shared = () => { shb.querySelector('b').textContent = 'แชร์แล้ว'; };
+      if (isTouchPhone()) {
+        const file = pic && new File([pic], 'truevisions-now-prize.png', { type: 'image/png' });
+        const data = { title: 'TrueVisions NOW', text: shareText(g.box), url: INVITE_URL };
+        if (file && navigator.canShare?.({ files: [file] })) data.files = [file];
+        return navigator.share(data).then(shared).catch(() => {});
+      }
+      return (pic ? Promise.resolve(pic) : picP).then(bl => iosShare(g.box, bl, shared));
+    }
+    if (!e.target.closest('[data-box-open]') || g.box) return;
+    const b = g.box = boxDraw();
+    makeCard(b);
+    card.querySelector('.mb').classList.add('shake');
+    card.querySelector('[data-box-open]').disabled = true;
+    setTimeout(() => {
+      card.innerHTML = `${opened(b, true)}<button class="pv-later">ปิด</button>`;
+      try { navigator.vibrate && navigator.vibrate([40, 60, 90]); } catch (x) {}
+      if (b.pts) {   // the prize's number counts up with the points card
+        addPoints(b.pts);
+        const out = card.querySelector('.mb-prize b'), t0 = performance.now();
+        const tick = t => { const k = Math.min(1, (t - t0 - 250) / 900); out.textContent = `${num(Math.round(b.pts * (1 - (1 - Math.max(0, k)) ** 3)))} TruePoint`; if (k < 1) requestAnimationFrame(tick); };
+        requestAnimationFrame(tick);
+      }
+      if (b.cafe && !CLAIMED.has('cafe')) { CLAIMED.set('cafe', { code: rwCode(REWARDS.find(r => r.id === 'cafe')) }); paintAs(); }
+    }, 900);
+  });
+  sh.querySelector('.vh-sheet').classList.add('mb-sheet');
 }
 
 // Home: a True Exclusive rail straight under the hero, the S-tier titles only True / CP customers can watch. HBO
@@ -1418,6 +1546,7 @@ function paintAs() {
   space.addEventListener('click', e => {
     const ck = e.target.closest('[data-checkin]'), j = e.target.closest('[data-join]'), lk = e.target.closest('[data-join-sheet]');
     if (ck) return checkIn(ck);
+    if (e.target.closest('[data-box]')) return boxSheet();
     if (e.target.closest('[data-watch]')) return watchMore();
     const use = e.target.closest('[data-use]'), bk = e.target.closest('[data-book]');
     if (use) return useReward(use);

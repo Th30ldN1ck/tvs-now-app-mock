@@ -1113,24 +1113,13 @@ function onlyNowRow(s) {
 // ใหม่ 2 (CSS .rank-in b).
 const rankingIn = s => shelf(s, row(s.items.slice(0, 10), (it, i) =>
   `<a class="poster rank-in" ${link(it)}>${nowBadge(it)}${img(it.poster || it.land, it.t, 320)}<b>${i + 1}</b></a>`));
-// New look partners: the coloured partner panels (iQIYI, WeTV, VIU) become one Disney+-style brand hub: brand chips,
-// the chosen partner's mark and tagline over a backdrop in its colours, then its titles. Lemino isn't a partner, so it
-// keeps its own section in the same style without the chips (`own`). Keyed by the feed's shelf title.
+// New look brand sections: Lemino (not a partner) gets its own band in its colours (`own`); the partner panels (iQIYI,
+// WeTV, VIU) are left out of the new looks. Keyed by the feed's shelf title.
 const PARTNERS = {
   // Lemino: white wordmark cut from its app icon, and the icon's own gradient as the section backdrop (CSS .hub-lemino)
   'Lemino Japanese Collection': { name: 'Lemino', logo: '/img/partners/lemino-white.png', tag: 'ซีรีส์และหนังญี่ปุ่นคัดพิเศษจาก Lemino', own: 'hub-lemino' },
-  // white wordmarks: iQIYI cut from its app icon, VIU from the public-domain Commons SVG; no WeTV wordmark to hand yet,
-  // so it is set as text
-  // `ci` = brand colours [top-right, bottom-left], sampled from each partner's own icon / logo file (the feed's panel
-  // colours are off-brand): iQIYI green, WeTV's icon blues, VIU's logo yellow
-  iQIYI: { name: 'iQIYI', logo: '/img/partners/iqiyi-white.png', tag: 'ซีรีส์จีน ไทย และเอเชียสุดฮิตจาก iQIYI', ci: ['#00DC5A', '#00DC5A'] },
-  'We TV': { name: 'WeTV', tag: 'ซีรีส์จีนย้อนยุคและโรแมนซ์จาก WeTV', ci: ['#48C0F8', '#0080F0'] },
-  VIU: { name: 'viu', logo: '/img/partners/viu-white.svg', tag: 'ซีรีส์ไทยและเกาหลีจาก VIU', ci: ['#F5B919', '#F5B919'] },
 };
-let HUB = [];
 const partner = s => PARTNERS[s.title] || { name: s.title, tag: '' };
-const ci = s => partner(s).ci || s.colors;
-const ciStyle = s => `style="--c1:${esc(ci(s)[0] || '#222')};--c2:${esc(ci(s)[1] || ci(s)[0] || '#111')}"`;
 const wordmark = (p, cls) => p.logo ? `<img class="${cls}" src="${p.logo}" alt="${esc(p.name)}">` : `<span class="${cls} wm-text">${esc(p.name)}</span>`;
 const hubStage = s => {
   const p = partner(s);
@@ -1138,45 +1127,6 @@ const hubStage = s => {
     <a class="hub-btn">ดูทั้งหมด</a></div>${row(s.items, poster)}`;
 };
 const brandSection = s => `<section class="shelf hub hub-solo ${partner(s).own}" ${colors(s)}><div class="hub-body">${hubStage(s)}</div></section>`;
-// Partners rotate on a timer so each gets equal airtime: the selected chip fills like a story bar (CSS animation,
-// HUB_MS long) and its end moves to the next partner. The fill only runs while the section is on screen and nobody is
-// touching or hovering it, so the time each partner gets is time actually seen. The first partner is random per page
-// load so none always gets the first impression; a tap shows that partner and restarts its timer.
-const HUB_MS = 6000;
-function partnerHub(nests) {
-  HUB = nests;
-  const first = Math.floor(Math.random() * nests.length);
-  return `<section class="shelf hub paused" ${ciStyle(nests[first]).replace(/"$/, `;--hub-ms:${HUB_MS}ms"`)}>
-    <div class="hub-chips">${nests.map((s, i) => `<button class="${i === first ? 'on' : ''}" data-hub="${i}" aria-label="${esc(partner(s).name)}">${wordmark(partner(s), 'chip-logo')}</button>`).join('')}</div>
-    <div class="hub-body">${hubStage(nests[first])}</div>
-  </section>`;
-}
-function wireHub(screen) {
-  const hub = screen.querySelector('.hub:not(.hub-solo)');
-  if (!hub) return;
-  const chips = hub.querySelector('.hub-chips'), buttons = [...chips.querySelectorAll('[data-hub]')], body = hub.querySelector('.hub-body');
-  const show = i => {
-    const s = HUB[i], b = buttons[i];
-    buttons.forEach(x => x.classList.toggle('on', x === b));   // re-adding .on restarts the chip's fill
-    chips.scrollTo({ left: b.offsetLeft - chips.offsetLeft - 20, behavior: 'smooth' });
-    hub.style.setProperty('--c1', ci(s)[0] || '#222'); hub.style.setProperty('--c2', ci(s)[1] || ci(s)[0] || '#111');
-    body.classList.add('fade');
-    setTimeout(() => { body.innerHTML = hubStage(s); body.classList.remove('fade'); }, 180);
-  };
-  buttons.forEach((b, i) => b.addEventListener('click', () => show(i)));
-  chips.addEventListener('animationend', e => {
-    if (e.animationName === 'hub-timer') show((buttons.indexOf(e.target) + 1) % buttons.length);
-  });
-  // pause: off screen, or someone is touching / hovering the section
-  let visible = false, held = false;
-  const sync = () => hub.classList.toggle('paused', !visible || held);
-  new IntersectionObserver(([e]) => { visible = e.isIntersecting; sync(); }, { root: screen, threshold: 0.5 }).observe(hub);
-  hub.addEventListener('pointerenter', e => { if (e.pointerType === 'mouse') { held = true; sync(); } });
-  hub.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse') { held = false; sync(); } });
-  hub.addEventListener('touchstart', () => { held = true; sync(); }, { passive: true });
-  hub.addEventListener('touchend', () => { held = false; sync(); });
-  hub.addEventListener('touchcancel', () => { held = false; sync(); });
-}
 const isLive = s => s.kind === 'coming_shelf' && s.items.some(it => it.type === 'tvs-live');
 
 // Shelf kinds a page add-on brings with it (now-appCP's True Exclusive rail): kind -> (shelf, shelves) => html
@@ -1184,12 +1134,11 @@ const EXTRA_SHELVES = {};
 function render(shelves) {
   LIVE_HERO = liveHero(shelves);
   const upcoming = shelves.find(isLive), hasLiveNow = shelves.some(s => s.kind === 'title_shelf');
-  const nests = shelves.filter(s => s.kind === 'nest_shelf' && !partner(s).own);
   return shelves.map(s => {
     if (EXTRA_SHELVES[s.kind]) return EXTRA_SHELVES[s.kind](s, shelves);
     if (LOOK !== 'classic') {
       if (s.kind === 'hero_banner_shelf') return LOOK === 'apple' ? heroFade(s) : heroCards(s);
-      if (s.kind === 'nest_shelf') return partner(s).own ? brandSection(s) : s === nests[0] ? partnerHub(nests) : '';
+      if (s.kind === 'nest_shelf') return partner(s).own ? brandSection(s) : '';   // the partner panels (iQIYI, WeTV, VIU) are dropped in the new looks
       if (s === upcoming) return hasLiveNow ? '' : liveMerged(null, upcoming);
       if (s.kind === 'title_shelf') return liveMerged(s, upcoming);
       if (s.kind === 'livetv_shelf') return liveTv(s);
@@ -1278,7 +1227,6 @@ function wire(screen) {
     track.addEventListener('pointerdown', () => clearInterval(heroTimer), { once: true });
   }
 
-  wireHub(screen);
   screen.querySelectorAll('.hc-logo, [data-trim]').forEach(trimLogo);
   tvTick(screen); clearInterval(tvTimer); tvTimer = setInterval(() => document.querySelectorAll('#screen, .mp-scroll').forEach(tvTick), 30000);
   screen.querySelectorAll('[data-more]').forEach(b => b.addEventListener('click', () => openMore(b.dataset.more)));

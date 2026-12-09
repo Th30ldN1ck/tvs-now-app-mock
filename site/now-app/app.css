@@ -369,29 +369,7 @@ body.dev-tablet .banner:not(.has-wide) { width: 400px; }   /* no tablet picture 
 .wm-text { height: auto; font-size: 46px; font-weight: 700; line-height: 62px; letter-spacing: -.5px; }
 .hub-lemino .hub-stage p { color: #fff; }
 .hub-lemino .hub-btn { background: rgba(255,255,255,.22); }
-.hub-chips { display: flex; gap: 10px; overflow-x: auto; padding: 4px var(--pad) 12px; margin: -4px 0 -12px; scrollbar-width: none; }
-.hub-chips::-webkit-scrollbar { display: none; }
-/* Chips on any brand colour: unselected are a light dark tint with a slightly soft logo; the selected one is white
-   glass with a crisp outline, which the rotation timer fills with more white. */
-.hub-chips button {
-  position: relative; overflow: hidden; isolation: isolate;
-  flex: none; display: grid; place-items: center; width: 104px; height: 44px; padding: 0 16px; border: 0; border-radius: 999px;
-  background: rgba(0,0,0,.14); color: #fff; font: 700 17px 'Better Together', sans-serif; cursor: pointer; transition: background .2s, box-shadow .2s;
-}
-.hub-chips button .chip-logo { opacity: .85; transition: opacity .2s; }
-.hub-chips button.on { background: rgba(255,255,255,.18); box-shadow: inset 0 0 0 1.5px rgba(255,255,255,.75); }
-.hub-chips button.on .chip-logo { opacity: 1; }
-/* rotation timer: the selected chip fills left to right over --hub-ms; its animationend moves to the next partner */
-.hub-chips button.on::before {
-  content: ''; position: absolute; inset: 0; z-index: -1; transform-origin: left; transform: scaleX(0);
-  background: rgba(255,255,255,.26); animation: hub-timer var(--hub-ms, 6s) linear forwards;
-}
-.hub.paused .hub-chips button.on::before { animation-play-state: paused; }
 @keyframes hub-timer { to { transform: scaleX(1); } }
-.chip-logo { display: block; height: 20px; max-width: 72px; object-fit: contain; }
-.chip-logo.wm-text { height: auto; font-size: 19px; line-height: 20px; letter-spacing: 0; }
-.hub-body { transition: opacity .18s; }
-.hub-body.fade { opacity: 0; }
 .hub-stage { display: flex; flex-direction: column; align-items: center; text-align: center; padding: 30px var(--pad) 26px; }
 .hub-name { margin: 0 0 4px; }
 .hub-stage p { margin: 0 0 18px; font-size: 15px; color: rgba(255,255,255,.85); }
