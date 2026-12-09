@@ -249,6 +249,9 @@ body.look-new .bgh .poster { width: 132px; border-radius: 4px; }
 /* Netflix contextual banner */
 .banner { display: block; margin: 0 var(--pad); border-radius: 10px; overflow: hidden; }
 .banner img { width: 100%; height: auto; }
+.banner .b-wide, body.dev-tablet .banner.has-wide .b-tall { display: none; }
+body.dev-tablet .banner.has-wide .b-wide { display: block; }
+body.dev-tablet .banner:not(.has-wide) { width: 400px; }   /* no tablet picture in the feed: the phone one at about its phone size */
 
 /* vertical shorts */
 .shorts { padding: 34px 0 30px; background: linear-gradient(var(--c1), var(--c2)); }

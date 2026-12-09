@@ -995,7 +995,9 @@ const ranking = s => shelf(s, row(s.items.slice(0, 10), (it, i) => `<div class="
 
 function netflix(s) {
   const b = s.items.find(it => it.ctx === 'not_entitled' && it.banner);
-  return b ? `<section class="shelf"><a class="banner" href="${NETFLIX_URL}" target="_blank" rel="noopener">${img(b.banner, 'Netflix')}</a></section>` : '';
+  // both pictures, CSS shows the wide one on a tablet (so the demo's device switch needs no redraw)
+  const pic = (src, c) => img(src, 'Netflix').replace('<img ', `<img class="${c}" `);
+  return b ? `<section class="shelf"><a class="banner${b.bannerWide ? ' has-wide' : ''}" href="${NETFLIX_URL}" target="_blank" rel="noopener">${pic(b.banner, 'b-tall')}${b.bannerWide ? pic(b.bannerWide, 'b-wide') : ''}</a></section>` : '';
 }
 
 function shorts(s) {

@@ -24,7 +24,7 @@ function item(d, shelfType) {
       rate: d.rate || '', pub: Date.parse(d.publish_date) || 0 });
   }
   if (shelfType === 'only_now_shelf') Object.assign(out, { genres: d.genres || [], year: d.release_year || '', rate: d.rate || '' });
-  if (type === 'hl') { out.t = set.campaign_name_th || d.title; out.poster = tl.portrait_image || tl.ott_portrait || ''; out.banner = set.campaign_item_images_mobile_th || ''; out.ctx = set.context_key || ''; }
+  if (type === 'hl') { out.t = set.campaign_name_th || d.title; out.poster = tl.portrait_image || tl.ott_portrait || ''; out.banner = set.campaign_item_images_mobile_th || ''; out.bannerWide = set.campaign_item_images_tablet_th || ''; out.ctx = set.context_key || ''; }
   if (type === 'tvs-live') {
     out.start = Date.parse(d.start_date) || 0; out.end = Date.parse(d.end_date) || 0;
     out.ch = d.digital_no || ''; out.logo = d.thumb || '';
