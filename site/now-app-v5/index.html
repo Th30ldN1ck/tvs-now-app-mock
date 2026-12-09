@@ -8,7 +8,7 @@
 <link rel="icon" href="/img/tvs-logo.png">
 <link rel="stylesheet" href="/now-app/app.css?v=150">
 <link rel="stylesheet" href="/now-app/iap.css?v=6">
-<link rel="stylesheet" href="/now-app-v5/v5.css?v=2">
+<link rel="stylesheet" href="/now-app-v5/v5.css?v=3">
 </head>
 <body data-look="new" class="v5">
 <div class="demo v5demo">
@@ -18,23 +18,34 @@
     <span class="look v5-dev"><button data-d="phone">มือถือ</button><button data-d="tablet">แท็บเล็ต</button></span>
   </div>
   <i class="v5-scrim"></i>
-  <div class="v5-panel" role="dialog" aria-label="เลือกกลุ่มลูกค้า">
-    <header class="v5-head"><div><b>DEMO</b><h1>หน้าแรกเฉพาะลูกค้าแต่ละกลุ่ม</h1></div><button type="button" class="v5-x" aria-label="ปิด">✕</button></header>
+  <div class="v5-panel" role="dialog" aria-label="สร้างลูกค้า">
+    <header class="v5-head"><div><b>DEMO · PERSONALIZATION V5</b><h1>หน้าแรกของลูกค้าแต่ละแบบ</h1></div><button type="button" class="v5-x" aria-label="ปิด">✕</button></header>
     <span class="look v5-seg2"><button data-v5-on="true">หน้าแรกเฉพาะลูกค้า</button><button data-v5-on="false">หน้าแรกปัจจุบัน</button></span>
-    <h2 class="v5-h">เลือกกลุ่มลูกค้า</h2>
-    <nav class="v5-tabs" id="v5-tabs"></nav>
-    <ul class="v5-list" id="v5-list"></ul>
-    <section class="v5-who v5-ctl" id="v5-who"></section>
-    <details class="v5-more v5-ctl"><summary>ปรับแต่งลูกค้าคนนี้</summary>
-      <label class="v5-f">ชอบอีกแนว<select id="v5-s"></select></label>
+
+    <section class="v5-q"><h2>ลูกค้าตัวอย่าง</h2><div class="v5-chips" id="v5-ex"></div></section>
+    <section class="v5-q v5-ctl"><h2><i>1</i>ดูอะไรเป็นหลัก</h2><div class="v5-chips v5-ways" id="v5-way"></div></section>
+    <section class="v5-q v5-ctl"><h2><i>2</i>ดูมากแค่ไหน</h2><div class="v5-chips v5-seg" id="v5-amt"></div></section>
+    <section class="v5-q v5-ctl"><h2><i>3</i>ชอบแนวไหน <small>เลือกได้ 3 แนว เรียงตามที่ชอบมากสุด</small></h2><div class="v5-chips" id="v5-gen"></div></section>
+    <details class="v5-q v5-more v5-ctl"><summary>ทีม ลีก และเรื่องที่เพิ่งดูจบ <small>ไม่บังคับ</small></summary>
+      <h3>เชียร์ทีม <small>สูงสุด 2</small></h3><div class="v5-chips" id="v5-club"></div>
+      <h3>ติดตามลีก <small>สูงสุด 2</small></h3><div class="v5-chips" id="v5-comp"></div>
       <label class="v5-f">เพิ่งดูจบ<select id="v5-t"></select></label>
-      <label class="v5-f">ทีมที่เชียร์<select id="v5-k"></select></label>
-      <label class="v5-f">ลีกที่ติดตาม<select id="v5-c"></select></label>
-      <button type="button" id="v5-reset">กลับเป็นค่าทั่วไปของกลุ่ม</button>
+    </details>
+
+    <section class="v5-result v5-ctl"><h2>V5 จัดลูกค้าคนนี้เข้ากลุ่ม</h2><ol class="v5-segs" id="v5-segs"></ol></section>
+
+    <details class="v5-how"><summary>V5 แนะนำยังไง</summary>
+      <ul>
+        <li>V5 แบ่งผู้ชมเป็น <b>96 กลุ่ม</b> จาก 3 อย่าง: ดูอะไรเป็นหลัก × ดูมากแค่ไหน × แนวที่ชอบ (กลุ่มต้องมีอย่างน้อย 500 คน ไม่ถึงจะรวมเป็น "หลายแนว")</li>
+        <li>ทุกวัน V5 สร้าง <b>หน้าแรกของแต่ละกลุ่ม</b> จากสิ่งที่คนในกลุ่มนั้นดูจริง</li>
+        <li>ลูกค้า 1 คนอยู่ได้ <b>2–3 กลุ่ม</b> ตามแนวที่ชอบ: แนวหลักได้ทั้งหน้า แนวรองได้ 1 แถวและ 2 เรื่องในแถวแรก</li>
+        <li>เฉพาะตัวลูกค้า: นัดถัดไปของทีมและลีกที่ติดตาม และเรื่องคล้ายกับที่เพิ่งดูจบ</li>
+        <li>ทุกหน้ามีแถว "ลองดูแนวใหม่" เสมอ เพื่อให้รู้ว่าลูกค้าสนใจแนวอื่นไหม</li>
+      </ul>
     </details>
     <footer class="v5-foot">
       <span class="look v5-dev"><button data-d="phone">มือถือ</button><button data-d="tablet">แท็บเล็ต</button></span>
-      <label class="v5-chk v5-ctl"><input type="checkbox" id="v5-why"> แสดงเหตุผลที่แนะนำ</label>
+      <label class="v5-chk v5-ctl"><input type="checkbox" id="v5-why"> แสดงที่มาของแต่ละแถว</label>
       <p class="v5-src" id="v5-src">กำลังโหลด…</p>
     </footer>
   </div>
@@ -73,6 +84,6 @@
 </div>
 <script src="/now-app/app.js?v=139"></script>
 <script src="/now-app/iap.js?v=8"></script>
-<script src="/now-app-v5/v5.js?v=2"></script>
+<script src="/now-app-v5/v5.js?v=3"></script>
 </body>
 </html>

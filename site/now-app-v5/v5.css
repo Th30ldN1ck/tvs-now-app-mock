@@ -1,67 +1,73 @@
 /* /now-app-v5/: Personalization V5 on the NOW home.
-   Demo panel: beside the phone when there is room (a card: segment tabs + list, who the customer is, tweaks, device,
-   presenter switch); otherwise (fitFrame's demo-top, or a phone) a slim bar that opens the same panel as a side sheet.
-   Inside the phone nothing technical: V5 rows look like the app's own rows; reasons only with แสดงเหตุผลที่แนะนำ.
+   Demo panel: build a customer the way V5 sees one (what they watch most, how much, up to three genres in order, teams
+   and leagues), then "V5 จัดลูกค้าคนนี้เข้ากลุ่ม" shows the segments it lands in. Beside the phone when there is room;
+   otherwise (fitFrame's demo-top, or a phone) a slim bar that opens the same panel as a side sheet. Inside the phone
+   nothing technical: V5 rows look like the app's own rows; where each row comes from only with แสดงที่มาของแต่ละแถว.
    V5's colour is a calm sky blue, never the brand magenta (subscribe actions only). */
-:root { --v5: #7cc4ff; --v5-soft: rgba(124,196,255,.13); --v5-line: rgba(255,255,255,.1); }
+:root { --v5: #7cc4ff; --v5-ink: #08243b; --v5-soft: rgba(124,196,255,.13); --v5-line: rgba(255,255,255,.12); }
 
 /* ---------- panel (beside the phone) ---------- */
-.v5demo { width: 330px; padding: 0; gap: 0; align-items: stretch; max-height: calc(100vh - 40px); overflow: hidden; }
+.v5demo { width: 340px; padding: 0; gap: 0; align-items: stretch; max-height: calc(100vh - 40px); overflow: hidden; }
 .v5-bar, .v5-scrim, .v5-x { display: none; }
-.v5-panel { display: flex; flex-direction: column; gap: 12px; padding: 18px 18px 14px; overflow-y: auto; scrollbar-width: thin; min-height: 0; }
+.v5-panel { display: flex; flex-direction: column; gap: 14px; padding: 18px 18px 14px; overflow-y: auto; scrollbar-width: thin; min-height: 0; }
 .v5-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
-.v5-head h1 { margin: 2px 0 0; font-size: 17px; font-weight: 600; line-height: 1.3; color: #fff; }
-.v5-h { margin: 4px 0 -4px; font-size: 13px; font-weight: 600; color: rgba(255,255,255,.85); }
+.v5-head h1 { margin: 3px 0 0; font-size: 18px; font-weight: 600; line-height: 1.3; color: #fff; }
 .v5demo .look { flex-direction: row !important; align-self: flex-start; border-radius: 999px !important; padding: 2px !important; gap: 2px !important; }
 .v5demo .look button { border-radius: 999px !important; padding: 6px 14px !important; text-align: center !important; font-size: 12.5px; white-space: nowrap; }
 .v5-seg2 { align-self: stretch !important; }
 .v5-seg2 button { flex: 1; }
 
-.v5-tabs { display: flex; flex-wrap: wrap; gap: 6px; }
-.v5-tabs button { border: 1px solid var(--v5-line); background: none; color: rgba(255,255,255,.78); border-radius: 999px; padding: 5px 11px;
-  font: 500 12.5px 'Better Together', sans-serif; cursor: pointer; }
-.v5-tabs button.on { background: #fff; border-color: #fff; color: #111; font-weight: 600; }
-.v5-list { list-style: none; margin: 0; padding: 4px; display: flex; flex-direction: column; gap: 2px; max-height: 236px; overflow-y: auto;
-  border-radius: 12px; background: rgba(255,255,255,.05); scrollbar-width: thin; }
-.v5-list li { border-radius: 9px; padding: 2px 4px 6px; }
-.v5-list li:not(:has(.v5-amt)) { padding-bottom: 2px; }
-.v5-list li.on { background: var(--v5-soft); box-shadow: inset 3px 0 0 var(--v5); }
-.v5-name { width: 100%; display: flex; align-items: baseline; justify-content: space-between; gap: 8px; padding: 6px 8px; border: 0;
-  border-radius: 8px; background: none; color: #fff; text-align: left; cursor: pointer; font-family: 'Better Together', sans-serif; }
-.v5-list li:not(.on) .v5-name:hover { background: rgba(255,255,255,.06); }
-.v5-name b { display: block; font-size: 13.5px; font-weight: 500; letter-spacing: normal; color: #fff; }
-.v5-list li.on .v5-name b { font-weight: 600; }
-.v5-name small { flex: none; font-size: 11.5px; color: rgba(255,255,255,.5); }
-.v5-amt { display: flex; gap: 4px; padding: 0 8px; flex-wrap: wrap; }
-.v5-amt button { border: 1px solid var(--v5-line); background: none; color: rgba(255,255,255,.7); border-radius: 999px; padding: 2px 9px;
-  font: 500 11.5px 'Better Together', sans-serif; cursor: pointer; }
-.v5-amt button:hover { border-color: rgba(255,255,255,.35); }
-.v5-amt button.on { background: var(--v5); border-color: var(--v5); color: #08243b; font-weight: 600; }
+/* questions */
+.v5-q { display: flex; flex-direction: column; gap: 8px; }
+.v5-q h2, .v5-result h2 { display: flex; align-items: baseline; flex-wrap: wrap; gap: 6px; margin: 0; font-size: 13.5px; font-weight: 600; color: #fff; }
+.v5-q h2 > i { display: inline-grid; place-items: center; width: 18px; height: 18px; border-radius: 50%; background: rgba(255,255,255,.16);
+  font-style: normal; font-size: 11px; color: #fff; transform: translateY(-1px); }
+.v5-q h2 small, .v5-q h3 small, .v5-more summary small { font-weight: 400; font-size: 11.5px; color: rgba(255,255,255,.5); }
+.v5-q h3 { margin: 4px 0 0; font-size: 12.5px; font-weight: 600; color: rgba(255,255,255,.85); }
+.v5-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.v5-chips button { display: inline-flex; align-items: center; gap: 5px; border: 1px solid var(--v5-line); background: none; color: rgba(255,255,255,.82);
+  border-radius: 999px; padding: 5px 11px; font: 500 12.5px 'Better Together', sans-serif; cursor: pointer; line-height: 1.3; }
+.v5-chips button:hover { border-color: rgba(255,255,255,.35); }
+.v5-chips button.on { background: var(--v5); border-color: var(--v5); color: var(--v5-ink); font-weight: 600; }
+.v5-chips button > i { display: inline-grid; place-items: center; width: 16px; height: 16px; border-radius: 50%; background: var(--v5-ink); color: #fff;
+  font-style: normal; font-size: 10.5px; font-weight: 700; }
+.v5-chips button[data-thin]:not(.on) { color: rgba(255,255,255,.45); border-style: dashed; }
+#v5-ex button { border-color: rgba(124,196,255,.35); }
+/* how they watch: two-line cards */
+.v5-ways { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.v5-ways button { flex-direction: column; align-items: flex-start; gap: 1px; border-radius: 10px; padding: 7px 10px; text-align: left; }
+.v5-ways button small { font-size: 11px; font-weight: 400; color: inherit; opacity: .65; }
+/* how much: a segmented control */
+.v5-seg { flex-wrap: nowrap; gap: 0; padding: 2px; border-radius: 999px; background: rgba(255,255,255,.08); }
+.v5-seg button { flex: 1; justify-content: center; border: 0; padding: 5px 6px; }
+.v5-seg button.on { box-shadow: 0 1px 3px rgba(0,0,0,.3); }
 
-.v5-who { display: flex; flex-direction: column; gap: 10px; padding: 12px; border-radius: 12px; background: var(--v5-soft); border: 1px solid rgba(124,196,255,.25); }
-.v5-who-h { display: flex; gap: 10px; align-items: center; }
-.v5-ava { flex: none; display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; background: var(--v5); color: #08243b; }
-body .v5demo .v5-who-h b { display: block; font-size: 14.5px; font-weight: 600; letter-spacing: normal; color: #fff; }
-.v5-who-h small { font-size: 11.5px; color: rgba(255,255,255,.6); }
-.v5-who dl { display: grid; grid-template-columns: auto 1fr; gap: 4px 10px; margin: 0; font-size: 12.5px; line-height: 1.4; }
-.v5-who dt { color: rgba(255,255,255,.5); }
-.v5-who dd { margin: 0; color: #fff; }
-
-.v5-more { border-top: 1px solid var(--v5-line); padding-top: 10px; }
-.v5-more summary { cursor: pointer; font-size: 13px; font-weight: 600; color: rgba(255,255,255,.85); list-style: none; display: flex; align-items: center; gap: 6px; }
-.v5-more summary::-webkit-details-marker { display: none; }
-.v5-more summary::after { content: '›'; margin-left: auto; font-size: 18px; color: rgba(255,255,255,.5); transition: transform .2s; }
-.v5-more[open] summary::after { transform: rotate(90deg); }
-.v5-more[open] { display: flex; flex-direction: column; gap: 9px; }
-.v5-f { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: rgba(255,255,255,.6); }
+.v5-more { border-top: 1px solid var(--v5-line); padding-top: 12px; }
+.v5-more summary, .v5-how summary { cursor: pointer; font-size: 13.5px; font-weight: 600; color: #fff; list-style: none; display: flex; align-items: baseline; gap: 6px; }
+.v5-more summary::-webkit-details-marker, .v5-how summary::-webkit-details-marker { display: none; }
+.v5-more summary::after, .v5-how summary::after { content: '›'; margin-left: auto; font-size: 18px; line-height: 1; color: rgba(255,255,255,.5); transition: transform .2s; }
+.v5-more[open] summary::after, .v5-how[open] summary::after { transform: rotate(90deg); }
+.v5-f { display: flex; flex-direction: column; gap: 4px; margin-top: 4px; font-size: 12.5px; font-weight: 600; color: rgba(255,255,255,.85); }
 .v5-f select {
   width: 100%; padding: 7px 28px 7px 10px; border-radius: 10px; border: 1px solid rgba(255,255,255,.16);
   background: rgba(255,255,255,.08) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") no-repeat right 10px center;
   color: #fff; font: 500 13px 'Better Together', sans-serif; appearance: none; -webkit-appearance: none; cursor: pointer;
 }
-.v5-f select option, .v5-f select optgroup { background: #1b1b1b; color: #fff; }
-#v5-reset { align-self: flex-start; border: 0; border-radius: 999px; padding: 6px 12px; background: rgba(255,255,255,.12); color: #fff;
-  font: 600 12px 'Better Together', sans-serif; cursor: pointer; }
+.v5-f select option { background: #1b1b1b; color: #fff; }
+
+/* what V5 makes of the customer */
+.v5-result { display: flex; flex-direction: column; gap: 8px; padding: 12px; border-radius: 12px; background: var(--v5-soft); border: 1px solid rgba(124,196,255,.28); }
+.v5-segs { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.v5-segs li { display: flex; gap: 9px; align-items: flex-start; }
+.v5-n { flex: none; display: grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; background: var(--v5); color: var(--v5-ink); font-size: 11.5px; font-weight: 700; }
+.v5-segs li:not(:first-child) .v5-n { background: rgba(124,196,255,.35); color: #fff; }
+body .v5demo .v5-segs b { display: block; letter-spacing: normal; font-size: 13px; font-weight: 600; color: #fff; line-height: 1.35; }
+.v5-segs small { display: block; font-size: 11.5px; color: rgba(255,255,255,.6); }
+.v5-segs em { display: block; margin-top: 3px; font-style: normal; font-size: 11.5px; color: #ffd27a; }
+
+.v5-how { border-top: 1px solid var(--v5-line); padding-top: 12px; }
+.v5-how ul { margin: 8px 0 0; padding-left: 18px; display: flex; flex-direction: column; gap: 6px; font-size: 12.5px; line-height: 1.5; color: rgba(255,255,255,.78); }
+body .v5demo .v5-how b { display: inline; letter-spacing: normal; font-size: inherit; color: #fff; }
 .v5-ctl.off { opacity: .35; pointer-events: none; }
 
 .v5-foot { display: flex; flex-direction: column; gap: 9px; border-top: 1px solid var(--v5-line); padding-top: 12px; }
@@ -73,34 +79,35 @@ body .v5demo .v5-who-h b { display: block; font-size: 14.5px; font-weight: 600; 
 @media (min-width: 501px) {
   body.demo-top .v5demo { transform: none; left: 0; right: 0; margin-inline: auto; width: max-content; max-height: none; overflow: visible;
     padding: 4px; border-radius: 999px; background: #1d1d1d; backdrop-filter: none; -webkit-backdrop-filter: none; }
+  body.demo-top .v5demo > .v5-panel { display: none; }
+  body.demo-top .v5-bar { display: flex; }
 }
 @media (max-width: 500px) {
   .v5demo { width: auto; max-height: none; overflow: visible; padding: calc(env(safe-area-inset-top) + 4px) 8px 4px; backdrop-filter: none; -webkit-backdrop-filter: none; }
+  .v5demo > .v5-panel { display: none; }
+  .v5-bar { display: flex; flex: 1; min-width: 0; }
   .v5-bar .v5-dev { display: none !important; }
+  #v5-bar { flex: 1; min-width: 0; max-width: none; }
 }
-@media (min-width: 501px) { body.demo-top .v5demo > .v5-panel { display: none; } body.demo-top .v5-bar { display: flex; } }
-@media (max-width: 500px) { .v5demo > .v5-panel { display: none; } .v5-bar { display: flex; } }
 .v5-bar { align-items: center; gap: 6px; }
-#v5-bar { display: inline-flex; align-items: center; gap: 6px; max-width: 260px; border: 0; border-radius: 999px; padding: 6px 12px; background: var(--v5-soft);
+#v5-bar { display: inline-flex; align-items: center; gap: 6px; max-width: 280px; border: 0; border-radius: 999px; padding: 6px 12px; background: var(--v5-soft);
   color: #fff; font: 600 13px 'Better Together', sans-serif; cursor: pointer; }
 #v5-bar small { color: var(--v5); font-weight: 600; }
 #v5-bar b { display: inline; letter-spacing: normal; font-size: 13px; color: #fff; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-@media (max-width: 500px) { #v5-bar { flex: 1; min-width: 0; max-width: none; } .v5-bar { flex: 1; min-width: 0; } }
-/* the sheet */
 .v5demo.open .v5-scrim { display: block; position: fixed; inset: 0; z-index: 300; background: rgba(0,0,0,.55); }
-.v5demo.open > .v5-panel { display: flex !important; position: fixed; z-index: 301; top: 0; left: 0; bottom: 0; width: min(360px, 100vw);
+.v5demo.open > .v5-panel { display: flex !important; position: fixed; z-index: 301; top: 0; left: 0; bottom: 0; width: min(370px, 100vw);
   background: #161616; box-shadow: 12px 0 40px rgba(0,0,0,.5); padding-top: calc(env(safe-area-inset-top) + 18px); border-radius: 0 16px 16px 0;
   white-space: normal; animation: v5-in .22s ease-out; }
 .v5demo.open .v5-x { display: grid; place-items: center; width: 32px; height: 32px; flex: none; border: 0; border-radius: 50%;
   background: rgba(255,255,255,.1); color: #fff; font-size: 14px; cursor: pointer; }
-.v5demo.open .v5-list { max-height: 40vh; }
 @keyframes v5-in { from { transform: translateX(-24px); opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .v5demo.open > .v5-panel { animation: none; } }
 
 /* ---------- inside the phone ---------- */
 .v5-shelf .shelf-h { margin-bottom: 12px; }
-.v5-shelf:has(.v5-why) .shelf-h { margin-bottom: 3px; }
-.v5-why { margin: 0 var(--pad) 10px; font-size: 12.5px; line-height: 1.4; color: rgba(255,255,255,.55); }
+.v5-shelf:has(.v5-why) .shelf-h { margin-bottom: 4px; }
+.v5-why { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 7px; margin: 0 var(--pad) 10px; font-size: 12.5px; line-height: 1.4; color: rgba(255,255,255,.6); }
+.v5-why b { padding: 1px 7px; border-radius: 5px; background: var(--v5-soft); color: var(--v5); font-size: 11.5px; font-weight: 600; }
 .v5-badge { position: absolute; z-index: 1; left: 6px; right: 6px; bottom: 6px; padding: 3px 7px; border-radius: 6px; background: rgba(10,40,66,.9);
   box-shadow: inset 0 0 0 1px rgba(124,196,255,.4); font-style: normal; font-size: 11px; font-weight: 600; line-height: 1.3; color: #d7ecff; text-align: center;
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
