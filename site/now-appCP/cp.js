@@ -92,7 +92,7 @@ const QUESTS = [
   { i: I.play, t: 'ดู The Voice EP.4 ให้จบก่อนไลฟ์วันอาทิตย์', mission: true, r: 'กาแฟ All Café ฟรี' },
   { i: I.ball, t: 'ดูไลฟ์กีฬา 1 แมตช์', n: 0, of: 1, r: 'ลุ้นตั๋วชมขอบสนาม' },
   { i: I.qr, t: 'สแกน QR ที่ 7-Eleven', n: 0, of: 1, r: 'แต้ม x2 7 วัน', scan: true },
-  { i: I.friends, t: 'ชวนเพื่อนลูกค้าทรูมาดูด้วย', n: 1, of: 3, r: 'ดูก่อนใคร +3 วัน' },
+  { i: I.friends, t: 'ชวนเพื่อนลูกค้าทรูมาดูด้วย', n: 1, of: 3, r: '200 แต้ม' },
 ];
 // Watch to earn: minutes watched today pay out at each milestone, True customers at double rate (`mult`)
 const WATCH = [[15, 5], [30, 10], [60, 20], [120, 40]];
@@ -122,8 +122,8 @@ const CLAIMED = new Map();  // reward id -> what was claimed: { code, pick, invi
 // Booking: a sheet with when / where / what to know and 1–2 seats (bring a friend) -> a ticket with a QR to show at
 // the door, add to calendar, cancel. A full event (seats 0) takes a waitlist instead
 const EVENTS = [
-  { id: 'premiere', from: 'rail', kind: 'รอบฉายพิเศษ', t: 'ดูตอนแรกก่อนใครบนจอใหญ่', where: 'โรงภาพยนตร์ในกรุงเทพฯ', days: 9, seats: 38, need: 2,
-    time: '19:30', open: '19:00', venue: 'โรงภาพยนตร์ในกรุงเทพฯ (แจ้งโรงในบัตร)', know: ['ฉายก่อนออกอากาศ 7 วัน', 'พูดคุยกับนักแสดงหลังฉาย'] },
+  { id: 'premiere', from: 'rail', kind: 'รอบฉายพิเศษ', t: 'ดูตอนจบพร้อมนักแสดงบนจอใหญ่', where: 'โรงภาพยนตร์ในกรุงเทพฯ', days: 9, seats: 38, need: 2,
+    time: '19:30', open: '19:00', venue: 'โรงภาพยนตร์ในกรุงเทพฯ (แจ้งโรงในบัตร)', know: ['ฉายพร้อมออกอากาศ', 'พูดคุยกับนักแสดงหลังฉาย'] },
   { id: 'voice', shelf: 'The Voice Thailand 2026', kind: 'ชมสดในสตูดิโอ', t: 'The Voice Thailand 2026', where: 'รอบไลฟ์ · ทรูวิชั่นส์ สตูดิโอ', days: 12, seats: 120, need: 1,
     time: '20:30', open: '18:30', venue: 'ทรูวิชั่นส์ สตูดิโอ', know: ['เข้างานก่อนไลฟ์ 2 ชั่วโมง', 'งดถ่ายวิดีโอระหว่างออกอากาศ'] },
   { id: 'af', shelf: 'True Academy Fantasia 2026', kind: 'แฟนมีตติ้ง', t: 'True AF2026 Fan Meet', where: 'พบน้อง ๆ AF แบบใกล้ชิด', days: 16, seats: 0, need: 1,
@@ -173,7 +173,7 @@ const checkins = g => CHECKIN.map((p, d) => {
 const SIM_BTN = `<button class="pv-cta2" data-sim><b>ซื้อ The Voice SIM ฿99</b><span>ไม่ต้องย้ายค่าย · eSIM ผ่านแอปทรู หรือรับที่ 7-Eleven</span></button>`;
 // the SIM only unlocks The Voice, so it's offered for The Voice titles and on the card, not for other locked titles
 const joinButtons = (t = '') => `<div class="pv-join">
-    ${AS === 'sim' ? `<button class="pv-cta" data-join="true"><b>อัปเกรดเป็นทรูรายเดือน</b><span>ปลดล็อกดูก่อนใคร จอเพิ่มให้คนในบ้าน และแต้ม x2</span></button>`
+    ${AS === 'sim' ? `<button class="pv-cta" data-join="true"><b>อัปเกรดเป็นทรูรายเดือน</b><span>ปลดล็อก True Exclusive ทุกเรื่อง จอเพิ่มให้คนในบ้าน และแต้ม x2</span></button>`
       : AS !== 'true' ? `<button class="pv-cta" data-join="true"><b>ย้ายมาทรู เบอร์เดิม</b><span>ออนไลน์ 15 นาที · ปลดล็อกทุกสิทธิ์</span></button>` : ''}
     ${(outsider() || AS === 'cp') && (!t || /voice/i.test(t)) ? SIM_BTN : ''}
     ${outsider() ? `<button class="pv-cta2" data-join="cp"><b>สมัคร ALL member ฟรี</b><span>ดูซีรีส์พรีเมียมได้เลย</span></button>` : ''}
@@ -190,7 +190,6 @@ const SRC = {
 const ENTITLEMENTS = {
   true: [
     { t: 'True Exclusive ทุกเรื่อง', src: 'post', on: ['NOW', 'TrueID', 'ทีวี'] },
-    { t: 'ดูก่อนใคร 7 วัน', src: 'post', on: ['NOW', 'ทีวี'] },
     { t: 'ไม่มีโฆษณา', src: 'post', on: ['NOW', 'TrueID'] },
     { t: 'แต้ม x2 ทุกครั้งที่ดู', src: 'post', on: ['NOW', 'ทีวี'] },
   ],
@@ -237,7 +236,7 @@ function card() {
   const g = GAME(), p = PERSONAS[AS];
   if (!g) return `<div class="pv-card off">
       <div class="pv-card-top"><b>TRUE PRIVILEGE</b><span>${I.lock}ยังไม่ได้รับสิทธิ์</span></div>
-      <div class="pv-off-copy"><b>ลูกค้าทรูดูซีรีส์พรีเมียมได้ทุกเรื่อง</b>ดูก่อนใคร 7 วัน และสะสมแต้มทุกครั้งที่ดู · เฉลี่ย 2,480 แต้มต่อปี</div>
+      <div class="pv-off-copy"><b>ลูกค้าทรูดูซีรีส์พรีเมียมได้ทุกเรื่อง</b>ไม่มีโฆษณา และสะสมแต้มทุกครั้งที่ดู · เฉลี่ย 2,480 แต้มต่อปี</div>
       ${joinButtons()}
     </div>`;
   return `<div class="pv-card">
@@ -412,13 +411,12 @@ function setPlan(id) {
 }
 // The tab answers three things in order: what I have (card, ของฉัน), what I can use now (rewards and events, right
 // under the points that pay for them), how to get more (one earn section: quests with the weekly mission first,
-// check-in, watching, the group's shops). Then the titles membership opens, as one rail. Non-members get one pitch,
+// check-in, watching, the group's shops). Then the titles membership opens, as one rail (True Exclusive and free titles; no early access, which NOW won't have). Non-members get one pitch,
 // on the card; the sections below show what they'd get, locked
 function privilege(shelves) {
   const by = kind => shelves.find(s => s.kind === kind && s.items && s.items.length);
-  const soon = (shelves.find(s => s.title === 'เร็วๆ นี้') || by('coming_shelf') || { items: [] }).items.filter(it => it.poster).slice(0, 4);
   const orig = (by('only_now_shelf') || { items: [] }).items.filter(it => it.poster).slice(0, 4);
-  const titles = [...(RAIL ? RAIL.items.slice(0, 4).map(txCard) : []), ...soon.map(it => pvPoster(it, 'ก่อน 7 วัน', 2)), ...orig.map(it => pvPoster(it, 'ฟรี', 1))];
+  const titles = [...(RAIL ? RAIL.items.slice(0, 4).map(txCard) : []), ...orig.map(it => pvPoster(it, 'ฟรี', 1))];
   const g = GAME(), off = g ? '' : ' off', lock = `<small>${I.lock}${onlyFor(1)}</small>`;
   const ready = REWARDS.filter(r => can(r.need) && !USED.has(r.id)).length;
   return `<header class="pv-head">
@@ -1252,7 +1250,7 @@ function player(it, { preview, store, sub, start = 0, progress, end, close }) {
           ? `<b>สมัคร NOW Premium ${PRICE_TXT}</b>ดู True Exclusive ทุกเรื่อง · จ่ายผ่าน TrueMoney` : '<b>จ่าย ฿149 ผ่าน TrueMoney</b>ยืนยันด้วยนิ้วเดียว'}</span></a>
         ${/voice/i.test(it.t) ? `<a data-pay="sim"><i class="sim-ico">SIM</i><span><b>ซื้อ The Voice SIM ฿99</b>ดู The Voice ทุกรายการ ไม่ต้องย้ายค่าย</span></a>` : ''}
         <a data-pay="counter"><i class="mark"><img src="/img/cp/7eleven.svg" alt=""></i><span><b>จ่ายที่เคาน์เตอร์ 7-Eleven</b>แสดงบาร์โค้ดให้พนักงาน</span></a>
-        <button class="pv-cta" data-pay="true"><b>ย้ายมาทรู ดูฟรีทุกตอน</b><span>พร้อมดูก่อนใคร 7 วัน และสะสมแต้ม</span></button>
+        <button class="pv-cta" data-pay="true"><b>ย้ายมาทรู ดูฟรีทุกตอน</b><span>ไม่มีโฆษณา และสะสมแต้ม x2</span></button>
         <button class="pv-later" data-pay-later>ไว้ทีหลัง</button>
       </div>`;
     const unlock = msg => {
@@ -1349,7 +1347,7 @@ function join(as) {
   const done = document.createElement('div');
   done.className = 'pv-welcome';
   const copy = {
-    true: ['ยินดีต้อนรับสู่ทรู', 'ปลดล็อกซีรีส์พรีเมียม ดูก่อนใคร และจอเพิ่มให้คนในบ้านแล้ว'],
+    true: ['ยินดีต้อนรับสู่ทรู', 'ปลดล็อกซีรีส์พรีเมียม ไม่มีโฆษณา และจอเพิ่มให้คนในบ้านแล้ว'],
     sim: ['The Voice SIM พร้อมใช้', 'เปิดสิทธิ์ The Voice ทุกรายการแล้ว'],
     cp: ['ยินดีต้อนรับสู่ ALL\u00a0member', 'ปลดล็อกซีรีส์พรีเมียมแล้ว'],
     paid: ['สมัคร NOW Premium แล้ว', 'ดู True Exclusive ได้ทุกเรื่อง'],
