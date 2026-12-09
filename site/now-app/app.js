@@ -1733,6 +1733,7 @@ function wireDetails(screen) {
     indexTitles(shelves);
     wireDetails(screen);
     const draw = () => { screen.innerHTML = render(shelves); wire(screen); };
+    window.NOW_REDRAW = draw;   // a page add-on that re-composes `shelves` in place (now-app-v5) redraws with it
     document.dispatchEvent(new CustomEvent('now-home', { detail: shelves }));   // for page add-ons like now-appCP
     lookToggle(draw);
     deviceToggle(draw);
