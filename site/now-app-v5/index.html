@@ -8,20 +8,36 @@
 <link rel="icon" href="/img/tvs-logo.png">
 <link rel="stylesheet" href="/now-app/app.css?v=150">
 <link rel="stylesheet" href="/now-app/iap.css?v=6">
-<link rel="stylesheet" href="/now-app-v5/v5.css?v=1">
+<link rel="stylesheet" href="/now-app-v5/v5.css?v=2">
 </head>
 <body data-look="new" class="v5">
-<div class="demo v5demo"><span><b>DEMO</b>หน้าแรก × Personalization V5</span>
-  <p class="v5-src" id="v5-src">กำลังโหลดข้อมูล V5…</p>
-  <span class="look v5-onoff" role="group" aria-label="หน้าแรก"><button data-v5-on="true">V5</button><button data-v5-on="false">หน้าเดิม</button></span>
-  <label class="v5-f v5-pick">กลุ่มผู้ชมหลัก<select id="v5-p"></select></label>
-  <div class="v5-card" id="v5-card"></div>
-  <label class="v5-f v5-ctl">กลุ่มรอง<select id="v5-s"></select></label>
-  <label class="v5-f v5-ctl">เพิ่งดูจบ<select id="v5-t"></select></label>
-  <label class="v5-f v5-ctl">ลีกที่ติดตาม<select id="v5-c"></select></label>
-  <label class="v5-f v5-ctl">ทีมที่เชียร์<select id="v5-k"></select></label>
-  <div class="v5-row v5-ctl"><label class="v5-chk"><input type="checkbox" id="v5-why"> แสดงเหตุผล</label><button id="v5-reset" type="button">ผู้ชมทั่วไปของกลุ่ม</button></div>
-  <span class="look" role="group" aria-label="อุปกรณ์"><button data-d="phone">มือถือ</button><button data-d="tablet">แท็บเล็ต</button></span>
+<div class="demo v5demo">
+  <div class="v5-bar">
+    <button type="button" id="v5-bar"><small>ลูกค้า</small><b id="v5-bar-name">…</b><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="m6 9 6 6 6-6"/></svg></button>
+    <span class="look"><button data-v5-on="true">เฉพาะลูกค้า</button><button data-v5-on="false">หน้าปัจจุบัน</button></span>
+    <span class="look v5-dev"><button data-d="phone">มือถือ</button><button data-d="tablet">แท็บเล็ต</button></span>
+  </div>
+  <i class="v5-scrim"></i>
+  <div class="v5-panel" role="dialog" aria-label="เลือกกลุ่มลูกค้า">
+    <header class="v5-head"><div><b>DEMO</b><h1>หน้าแรกเฉพาะลูกค้าแต่ละกลุ่ม</h1></div><button type="button" class="v5-x" aria-label="ปิด">✕</button></header>
+    <span class="look v5-seg2"><button data-v5-on="true">หน้าแรกเฉพาะลูกค้า</button><button data-v5-on="false">หน้าแรกปัจจุบัน</button></span>
+    <h2 class="v5-h">เลือกกลุ่มลูกค้า</h2>
+    <nav class="v5-tabs" id="v5-tabs"></nav>
+    <ul class="v5-list" id="v5-list"></ul>
+    <section class="v5-who v5-ctl" id="v5-who"></section>
+    <details class="v5-more v5-ctl"><summary>ปรับแต่งลูกค้าคนนี้</summary>
+      <label class="v5-f">ชอบอีกแนว<select id="v5-s"></select></label>
+      <label class="v5-f">เพิ่งดูจบ<select id="v5-t"></select></label>
+      <label class="v5-f">ทีมที่เชียร์<select id="v5-k"></select></label>
+      <label class="v5-f">ลีกที่ติดตาม<select id="v5-c"></select></label>
+      <button type="button" id="v5-reset">กลับเป็นค่าทั่วไปของกลุ่ม</button>
+    </details>
+    <footer class="v5-foot">
+      <span class="look v5-dev"><button data-d="phone">มือถือ</button><button data-d="tablet">แท็บเล็ต</button></span>
+      <label class="v5-chk v5-ctl"><input type="checkbox" id="v5-why"> แสดงเหตุผลที่แนะนำ</label>
+      <p class="v5-src" id="v5-src">กำลังโหลด…</p>
+    </footer>
+  </div>
 </div>
 <div class="phone">
   <div class="statusbar" aria-hidden="true">
@@ -57,6 +73,6 @@
 </div>
 <script src="/now-app/app.js?v=139"></script>
 <script src="/now-app/iap.js?v=8"></script>
-<script src="/now-app-v5/v5.js?v=1"></script>
+<script src="/now-app-v5/v5.js?v=2"></script>
 </body>
 </html>

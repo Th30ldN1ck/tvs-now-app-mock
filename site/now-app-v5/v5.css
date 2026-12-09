@@ -1,67 +1,112 @@
-/* /now-app-v5/: Personalization V5 on the NOW home. The demo panel (left of the phone) picks a viewer; inside the
-   phone V5's shelves carry a small "why" line and badges on placed cards. V5's own colour is a calm sky blue, so it
-   never reads as the brand magenta (subscribe actions only). */
-:root { --v5: #7cc4ff; --v5-soft: rgba(124,196,255,.14); }
+/* /now-app-v5/: Personalization V5 on the NOW home.
+   Demo panel: beside the phone when there is room (a card: segment tabs + list, who the customer is, tweaks, device,
+   presenter switch); otherwise (fitFrame's demo-top, or a phone) a slim bar that opens the same panel as a side sheet.
+   Inside the phone nothing technical: V5 rows look like the app's own rows; reasons only with แสดงเหตุผลที่แนะนำ.
+   V5's colour is a calm sky blue, never the brand magenta (subscribe actions only). */
+:root { --v5: #7cc4ff; --v5-soft: rgba(124,196,255,.13); --v5-line: rgba(255,255,255,.1); }
 
-/* ---------- demo panel ---------- */
-.v5demo { width: 292px; max-height: calc(100vh - 40px); overflow-y: auto; gap: 9px; scrollbar-width: thin; }
-.v5demo > span:first-child { font-size: 14px; color: #fff; font-weight: 600; }
-.v5demo .v5-src b, .v5demo .v5-card b { display: inline; letter-spacing: normal; }
-body:not(.demo-top) .v5demo .look { flex-direction: row; align-self: flex-start; border-radius: 999px; padding: 2px; gap: 2px; }
-body:not(.demo-top) .v5demo .look button { border-radius: 999px; padding: 5px 16px; text-align: center; }
-.v5-src { margin: 0; font-size: 12px; line-height: 1.5; color: rgba(255,255,255,.62); }
-.v5-src b { color: var(--v5); font-weight: 600; }
-.v5-f { display: flex; flex-direction: column; gap: 4px; align-self: stretch; font-size: 12px; color: rgba(255,255,255,.6); }
+/* ---------- panel (beside the phone) ---------- */
+.v5demo { width: 330px; padding: 0; gap: 0; align-items: stretch; max-height: calc(100vh - 40px); overflow: hidden; }
+.v5-bar, .v5-scrim, .v5-x { display: none; }
+.v5-panel { display: flex; flex-direction: column; gap: 12px; padding: 18px 18px 14px; overflow-y: auto; scrollbar-width: thin; min-height: 0; }
+.v5-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
+.v5-head h1 { margin: 2px 0 0; font-size: 17px; font-weight: 600; line-height: 1.3; color: #fff; }
+.v5-h { margin: 4px 0 -4px; font-size: 13px; font-weight: 600; color: rgba(255,255,255,.85); }
+.v5demo .look { flex-direction: row !important; align-self: flex-start; border-radius: 999px !important; padding: 2px !important; gap: 2px !important; }
+.v5demo .look button { border-radius: 999px !important; padding: 6px 14px !important; text-align: center !important; font-size: 12.5px; white-space: nowrap; }
+.v5-seg2 { align-self: stretch !important; }
+.v5-seg2 button { flex: 1; }
+
+.v5-tabs { display: flex; flex-wrap: wrap; gap: 6px; }
+.v5-tabs button { border: 1px solid var(--v5-line); background: none; color: rgba(255,255,255,.78); border-radius: 999px; padding: 5px 11px;
+  font: 500 12.5px 'Better Together', sans-serif; cursor: pointer; }
+.v5-tabs button.on { background: #fff; border-color: #fff; color: #111; font-weight: 600; }
+.v5-list { list-style: none; margin: 0; padding: 4px; display: flex; flex-direction: column; gap: 2px; max-height: 236px; overflow-y: auto;
+  border-radius: 12px; background: rgba(255,255,255,.05); scrollbar-width: thin; }
+.v5-list li { border-radius: 9px; padding: 2px 4px 6px; }
+.v5-list li:not(:has(.v5-amt)) { padding-bottom: 2px; }
+.v5-list li.on { background: var(--v5-soft); box-shadow: inset 3px 0 0 var(--v5); }
+.v5-name { width: 100%; display: flex; align-items: baseline; justify-content: space-between; gap: 8px; padding: 6px 8px; border: 0;
+  border-radius: 8px; background: none; color: #fff; text-align: left; cursor: pointer; font-family: 'Better Together', sans-serif; }
+.v5-list li:not(.on) .v5-name:hover { background: rgba(255,255,255,.06); }
+.v5-name b { display: block; font-size: 13.5px; font-weight: 500; letter-spacing: normal; color: #fff; }
+.v5-list li.on .v5-name b { font-weight: 600; }
+.v5-name small { flex: none; font-size: 11.5px; color: rgba(255,255,255,.5); }
+.v5-amt { display: flex; gap: 4px; padding: 0 8px; flex-wrap: wrap; }
+.v5-amt button { border: 1px solid var(--v5-line); background: none; color: rgba(255,255,255,.7); border-radius: 999px; padding: 2px 9px;
+  font: 500 11.5px 'Better Together', sans-serif; cursor: pointer; }
+.v5-amt button:hover { border-color: rgba(255,255,255,.35); }
+.v5-amt button.on { background: var(--v5); border-color: var(--v5); color: #08243b; font-weight: 600; }
+
+.v5-who { display: flex; flex-direction: column; gap: 10px; padding: 12px; border-radius: 12px; background: var(--v5-soft); border: 1px solid rgba(124,196,255,.25); }
+.v5-who-h { display: flex; gap: 10px; align-items: center; }
+.v5-ava { flex: none; display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; background: var(--v5); color: #08243b; }
+body .v5demo .v5-who-h b { display: block; font-size: 14.5px; font-weight: 600; letter-spacing: normal; color: #fff; }
+.v5-who-h small { font-size: 11.5px; color: rgba(255,255,255,.6); }
+.v5-who dl { display: grid; grid-template-columns: auto 1fr; gap: 4px 10px; margin: 0; font-size: 12.5px; line-height: 1.4; }
+.v5-who dt { color: rgba(255,255,255,.5); }
+.v5-who dd { margin: 0; color: #fff; }
+
+.v5-more { border-top: 1px solid var(--v5-line); padding-top: 10px; }
+.v5-more summary { cursor: pointer; font-size: 13px; font-weight: 600; color: rgba(255,255,255,.85); list-style: none; display: flex; align-items: center; gap: 6px; }
+.v5-more summary::-webkit-details-marker { display: none; }
+.v5-more summary::after { content: '›'; margin-left: auto; font-size: 18px; color: rgba(255,255,255,.5); transition: transform .2s; }
+.v5-more[open] summary::after { transform: rotate(90deg); }
+.v5-more[open] { display: flex; flex-direction: column; gap: 9px; }
+.v5-f { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: rgba(255,255,255,.6); }
 .v5-f select {
   width: 100%; padding: 7px 28px 7px 10px; border-radius: 10px; border: 1px solid rgba(255,255,255,.16);
   background: rgba(255,255,255,.08) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") no-repeat right 10px center;
   color: #fff; font: 500 13px 'Better Together', sans-serif; appearance: none; -webkit-appearance: none; cursor: pointer;
 }
 .v5-f select option, .v5-f select optgroup { background: #1b1b1b; color: #fff; }
-.v5-card { align-self: stretch; display: flex; flex-direction: column; gap: 3px; padding: 10px 12px; border-radius: 12px;
-  background: var(--v5-soft); border: 1px solid rgba(124,196,255,.28); font-size: 12px; line-height: 1.45; color: rgba(255,255,255,.8); }
-.v5-card:empty { display: none; }
-.v5-card b { font-size: 14px; color: #fff; font-weight: 600; }
-.v5-card small { font-size: 11px; color: rgba(255,255,255,.5); }
+#v5-reset { align-self: flex-start; border: 0; border-radius: 999px; padding: 6px 12px; background: rgba(255,255,255,.12); color: #fff;
+  font: 600 12px 'Better Together', sans-serif; cursor: pointer; }
 .v5-ctl.off { opacity: .35; pointer-events: none; }
-.v5-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; align-self: stretch; }
-.v5-chk { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; color: rgba(255,255,255,.8); }
+
+.v5-foot { display: flex; flex-direction: column; gap: 9px; border-top: 1px solid var(--v5-line); padding-top: 12px; }
+.v5-chk { display: inline-flex; align-items: center; gap: 7px; cursor: pointer; font-size: 12.5px; color: rgba(255,255,255,.85); }
 .v5-chk input { accent-color: var(--v5); width: 15px; height: 15px; margin: 0; }
-#v5-reset { border: 0; border-radius: 999px; padding: 5px 10px; background: rgba(255,255,255,.12); color: #fff; font: 600 11.5px 'Better Together', sans-serif; cursor: pointer; }
-/* too narrow for the panel beside the phone (fitFrame's demo-top) or a phone: one compact bar, persona + V5/เดิม */
+.v5-src { margin: 0; font-size: 11.5px; color: rgba(255,255,255,.45); }
+
+/* ---------- compact: a bar on top, the panel as a side sheet ---------- */
 @media (min-width: 501px) {
-  body.demo-top .v5demo { width: auto; max-height: none; overflow: visible; }
-  body.demo-top .v5demo > :not(.v5-onoff):not(.v5-pick) { display: none; }
-  body.demo-top .v5demo .v5-f { flex-direction: row; align-items: center; gap: 8px; }
-  body.demo-top .v5demo select { width: 260px; padding-block: 4px; }
+  body.demo-top .v5demo { transform: none; left: 0; right: 0; margin-inline: auto; width: max-content; max-height: none; overflow: visible;
+    padding: 4px; border-radius: 999px; background: #1d1d1d; backdrop-filter: none; -webkit-backdrop-filter: none; }
 }
 @media (max-width: 500px) {
-  .v5demo { width: auto; max-height: none; overflow: visible; flex-direction: row; gap: 6px; }
-  .v5demo > :not(.v5-onoff):not(.v5-pick) { display: none; }
-  .v5demo .v5-f { flex: 1; min-width: 0; font-size: 0; }
-  .v5demo select { padding-block: 3px; font-size: 12px; }
+  .v5demo { width: auto; max-height: none; overflow: visible; padding: calc(env(safe-area-inset-top) + 4px) 8px 4px; backdrop-filter: none; -webkit-backdrop-filter: none; }
+  .v5-bar .v5-dev { display: none !important; }
 }
+@media (min-width: 501px) { body.demo-top .v5demo > .v5-panel { display: none; } body.demo-top .v5-bar { display: flex; } }
+@media (max-width: 500px) { .v5demo > .v5-panel { display: none; } .v5-bar { display: flex; } }
+.v5-bar { align-items: center; gap: 6px; }
+#v5-bar { display: inline-flex; align-items: center; gap: 6px; max-width: 260px; border: 0; border-radius: 999px; padding: 6px 12px; background: var(--v5-soft);
+  color: #fff; font: 600 13px 'Better Together', sans-serif; cursor: pointer; }
+#v5-bar small { color: var(--v5); font-weight: 600; }
+#v5-bar b { display: inline; letter-spacing: normal; font-size: 13px; color: #fff; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@media (max-width: 500px) { #v5-bar { flex: 1; min-width: 0; max-width: none; } .v5-bar { flex: 1; min-width: 0; } }
+/* the sheet */
+.v5demo.open .v5-scrim { display: block; position: fixed; inset: 0; z-index: 300; background: rgba(0,0,0,.55); }
+.v5demo.open > .v5-panel { display: flex !important; position: fixed; z-index: 301; top: 0; left: 0; bottom: 0; width: min(360px, 100vw);
+  background: #161616; box-shadow: 12px 0 40px rgba(0,0,0,.5); padding-top: calc(env(safe-area-inset-top) + 18px); border-radius: 0 16px 16px 0;
+  white-space: normal; animation: v5-in .22s ease-out; }
+.v5demo.open .v5-x { display: grid; place-items: center; width: 32px; height: 32px; flex: none; border: 0; border-radius: 50%;
+  background: rgba(255,255,255,.1); color: #fff; font-size: 14px; cursor: pointer; }
+.v5demo.open .v5-list { max-height: 40vh; }
+@keyframes v5-in { from { transform: translateX(-24px); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .v5demo.open > .v5-panel { animation: none; } }
 
 /* ---------- inside the phone ---------- */
-.v5-intro { display: flex; align-items: baseline; gap: 8px; margin: -6px var(--pad) 18px; padding: 9px 12px; border-radius: 10px;
-  background: var(--v5-soft); font-size: 12.5px; line-height: 1.45; color: rgba(255,255,255,.78); }
-.v5-intro b { flex: none; color: var(--v5); font-weight: 600; }
-.v5-shelf .shelf-h { margin-bottom: 4px; }
-.v5-why { display: flex; gap: 6px; align-items: baseline; margin: 0 var(--pad) 10px; font-size: 12px; line-height: 1.4; color: rgba(255,255,255,.55); }
-.v5-why b { flex: none; padding: 0 5px; border-radius: 4px; background: var(--v5-soft); color: var(--v5); font-size: 10.5px; font-weight: 700; letter-spacing: .04em; }
-.v5-shelf .row { padding-top: 0; }
-.v5-badge { position: absolute; left: 6px; right: 6px; bottom: 6px; padding: 3px 7px; border-radius: 6px; background: rgba(0,0,0,.72);
-  font-style: normal; font-size: 11px; font-weight: 600; line-height: 1.3; color: #fff; text-align: center;
-  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px); }
-.v5-badge.pin { background: rgba(14,58,96,.88); color: #d7ecff; box-shadow: inset 0 0 0 1px rgba(124,196,255,.45); }
-.v5-noart { display: flex; align-items: center; justify-content: center; height: 100%; padding: 12px; text-align: center;
-  font-size: 14px; font-weight: 600; line-height: 1.35; background: linear-gradient(160deg, #26313d, #121212); }
-/* a live event among posters (a followed competition or club pinned on the lead shelf): the event picture fills the
-   poster, its day + kick-off on top, the match at the bottom */
-.v5-ev img { object-position: center; }
-.v5-ev::after { content: ''; position: absolute; inset: 0; background: linear-gradient(transparent 35%, rgba(0,0,0,.85)); pointer-events: none; }
-.v5-ev-t { position: absolute; z-index: 1; left: 8px; right: 8px; bottom: 34px; display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }
+.v5-shelf .shelf-h { margin-bottom: 12px; }
+.v5-shelf:has(.v5-why) .shelf-h { margin-bottom: 3px; }
+.v5-why { margin: 0 var(--pad) 10px; font-size: 12.5px; line-height: 1.4; color: rgba(255,255,255,.55); }
+.v5-badge { position: absolute; z-index: 1; left: 6px; right: 6px; bottom: 6px; padding: 3px 7px; border-radius: 6px; background: rgba(10,40,66,.9);
+  box-shadow: inset 0 0 0 1px rgba(124,196,255,.4); font-style: normal; font-size: 11px; font-weight: 600; line-height: 1.3; color: #d7ecff; text-align: center;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* a live match in a poster row: the event picture fills the card, day + kick-off on top of the match name */
+.v5-ev::after { content: ''; position: absolute; inset: 0; background: linear-gradient(transparent 35%, rgba(0,0,0,.88)); pointer-events: none; }
+.v5-ev-t { position: absolute; z-index: 1; left: 8px; right: 8px; bottom: 10px; display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }
 .v5-ev-t .ev-time, .v5-ev-t .live-b { position: static; }
 .v5-ev-t b { font-size: 13px; font-weight: 600; line-height: 1.3; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
-.v5-ev .v5-badge { z-index: 1; }
-.v5-ev:not(:has(.v5-badge)) .v5-ev-t { bottom: 10px; }
+.v5-ev:has(.v5-badge) .v5-ev-t { bottom: 34px; }
