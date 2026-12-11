@@ -19,6 +19,7 @@ const I = {
   friends: ico('<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.5a3.5 3.5 0 0 1 0 7M18 14a6.5 6.5 0 0 1 3.5 6"/>'),
   hd: ico('<rect x="2.5" y="5" width="19" height="14" rx="2"/><path d="M7 9.5v5M7 12h3M10 9.5v5M13.5 9.5v5h1.5a2.5 2.5 0 0 0 0-5z"/>'),
   lock: ico('<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>'),
+  clock: ico('<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>'),
   qr: ico('<path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3"/><rect x="8" y="8" width="3" height="3"/><rect x="13" y="8" width="3" height="3"/><rect x="8" y="13" width="3" height="3"/><path d="M13 13h3v3M14.5 16h1.5"/>', 30),
 };
 // The CI's light ribbon (the streak across the True | dtac 5G key visual): a soft coloured glow with a white core
@@ -428,7 +429,7 @@ function privilege(shelves) {
     ${card()}
     ${mineSec()}
     <section class="pv-sec pv-now">
-      <h2>${g ? 'ใช้ได้เลย' : 'ลูกค้าทรูได้อะไรเดือนนี้'}${g ? `<small><b>${ready}</b> สิทธิ์พร้อมใช้</small>` : ''}</h2>
+      <h2>${g ? 'รางวัลเดือนนี้' : 'ลูกค้าทรูได้อะไรเดือนนี้'}${g ? `<small><b>${ready}</b> รายการพร้อมใช้</small>` : ''}</h2>
       <div class="row pv-rewards">${REWARDS.map(reward).join('')}</div>
       <section class="pv-sub">
         <h3>กิจกรรมเฉพาะสมาชิก<small>ที่นั่งจำกัด</small></h3>
@@ -470,10 +471,25 @@ function watchMeter(g) {
         <div class="wm-track"><i class="wm-fill" data-fill style="width:${watchPos(min)}"></i>
           ${WATCH.map(([m, p]) => `<span class="wm-stop${min >= m ? ' hit' : ''}" data-stop="${m}" style="left:${watchPos(m)}"><em>+${p * mult}</em><i></i><small>${m < 60 ? `${m} นาที` : `${m / 60} ชม.`}</small></span>`).join('')}
         </div>
-        ${g ? `<button class="wm-sim" data-watch>${I.play}จำลองการดู 15 นาที<small>เดโม</small></button>` : ''}
+        ${g ? `<p class="wm-reset${min >= WATCH_MAX ? ' done' : ''}" data-reset>${wmReset(g)}</p>
+        <button class="wm-sim" data-watch${min >= WATCH_MAX ? ' hidden' : ''}>${I.play}จำลองการดู 15 นาที<small>เดโม</small></button>` : '<p class="wm-reset">' + I.clock + 'นับใหม่ทุกวันตอนเที่ยงคืน</p>'}
       </div>
     </section>`;
 }
+// The meter is daily: it says when it starts over, and once full, that it's done for today
+const toMidnight = () => {
+  const n = new Date(), m = 1440 - n.getHours() * 60 - n.getMinutes();
+  return m >= 60 ? `${Math.floor(m / 60)} ชม. ${m % 60} นาที` : `${m} นาที`;
+};
+// Full doesn't mean stop: no countdown, just what to watch next (the open mission first: one more reward to chase)
+const wmNext = () => {
+  if (!MISSION.done) return `<button class="wm-next" data-mission>${I.play}<span>ดูต่อ The Voice EP.${MISSION.ep}<small>ภารกิจ: ดูจบรับกาแฟ All Café ฟรี</small></span></button>`;
+  const it = RAIL && RAIL.items[0];
+  return it ? `<button class="wm-next" data-wm-next>${I.play}<span>ดูต่อ ${esc(it.t)}<small>True Exclusive</small></span></button>` : '';
+};
+const wmReset = g => g.watched >= WATCH_MAX
+  ? `<b>${I.check}ได้ครบ ${earnedBy(WATCH_MAX, g.mult)} แต้มของวันนี้แล้ว</b><span>ดูต่อได้ตามปกติ พรุ่งนี้เริ่มสะสมรอบใหม่</span>${wmNext()}`
+  : `${I.clock}<span>นับใหม่ทุกวันตอนเที่ยงคืน · อีก ${toMidnight()}</span>`;
 
 // Points arriving: the total counts up and the level bar fills
 function addPoints(gain) {
@@ -508,7 +524,9 @@ function addWatch(min) {
     q('[data-min]').textContent = g.watched;
     q('[data-fill]').style.width = watchPos(g.watched);
     q('[data-earned]').textContent = earnedBy(g.watched, g.mult);
-    if (g.watched >= WATCH_MAX) q('[data-watch]').disabled = true;
+    q('[data-reset]').innerHTML = wmReset(g);
+    q('[data-reset]').classList.toggle('done', g.watched >= WATCH_MAX);
+    if (g.watched >= WATCH_MAX) q('[data-watch]').hidden = true;
   }
   const hits = WATCH.filter(([m]) => m > was && m <= g.watched).map(([m, p]) => [m, p * g.mult]);
   hits.forEach(([m, p]) => { const stop = q(`[data-stop="${m}"]`); if (stop) { stop.classList.add('hit'); floatUp(stop, `+${p}`); } });
@@ -672,7 +690,7 @@ function checkIn(btn) {
 const BOX = [
   { w: 40, pts: 150, t: '150 TruePoint', s: 'เข้าบัญชีแล้ว' },
   { w: 20, pts: 300, t: '300 TruePoint', s: 'เข้าบัญชีแล้ว' },
-  { w: 20, cafe: true, t: 'คูปอง All Café 25 บาท', s: 'อยู่ในใช้ได้เลยแล้ว · ใช้ที่ 7-Eleven ทุกสาขา' },
+  { w: 20, cafe: true, t: 'คูปอง All Café 25 บาท', s: 'อยู่ในรางวัลเดือนนี้แล้ว · ใช้ที่ 7-Eleven ทุกสาขา' },
   { w: 15, t: 'สิทธิ์ลุ้นบัตร The Voice Live', s: 'ประกาศผลหลังไลฟ์รอบสุดท้าย', rare: true },
   { w: 5, pts: 1000, t: '1,000 TruePoint', s: 'รางวัลใหญ่ประจำสัปดาห์', rare: true },
 ];
@@ -1548,6 +1566,7 @@ function paintAs() {
     if (ck) return checkIn(ck);
     if (e.target.closest('[data-box]')) return boxSheet();
     if (e.target.closest('[data-watch]')) return watchMore();
+    if (e.target.closest('[data-wm-next]')) return player(RAIL.items[0], { preview: false });
     const use = e.target.closest('[data-use]'), bk = e.target.closest('[data-book]');
     if (use) return useReward(use);
     if (bk) return bookSheet(bk.dataset.book);

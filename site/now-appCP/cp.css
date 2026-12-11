@@ -327,6 +327,19 @@
 .wm-sim svg { width: 18px; height: 18px; }
 .wm-sim small { padding: 1px 6px; border-radius: 4px; background: rgba(255,255,255,.14); font-size: 10px; color: var(--muted); }
 .wm-sim:disabled { opacity: .4; cursor: default; }
+.wm-sim[hidden] { display: none; }
+.wm-reset { display: flex; align-items: center; gap: 6px; margin: 0 0 12px; font-size: 12px; color: var(--muted); }
+.wm-reset svg { flex: none; width: 14px; height: 14px; }
+.wm-reset:last-child, .wm-reset:has(+ [hidden]) { margin-bottom: 0; }
+.wm-reset.done { flex-direction: column; gap: 2px; padding: 10px; border-radius: 10px; background: rgba(255,255,255,.1); }
+.wm-reset b { display: flex; align-items: center; gap: 4px; color: #fff; }
+.wm-next {
+  display: flex; align-items: center; gap: 10px; width: 100%; margin-top: 10px; padding: 10px 12px; border: 0; border-radius: 10px;
+  background: #fff; color: #141414; font: 700 14px 'Better Together', sans-serif; text-align: left; cursor: pointer;
+}
+.wm-next svg { flex: none; width: 20px; height: 20px; }
+.wm-next span { display: flex; flex-direction: column; min-width: 0; }
+.wm-next small { font-weight: 500; font-size: 11px; color: #555; }
 
 /* ---------- the 7-Eleven loop ---------- */
 /* in-store poster, in the free column right of the phone, so the demo panel on the left stays short enough for the
