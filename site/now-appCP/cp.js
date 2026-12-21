@@ -19,6 +19,8 @@ const I = {
   friends: ico('<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.5a3.5 3.5 0 0 1 0 7M18 14a6.5 6.5 0 0 1 3.5 6"/>'),
   hd: ico('<rect x="2.5" y="5" width="19" height="14" rx="2"/><path d="M7 9.5v5M7 12h3M10 9.5v5M13.5 9.5v5h1.5a2.5 2.5 0 0 0 0-5z"/>'),
   lock: ico('<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>'),
+  ticket: ico('<path d="M3 7h18v3.2a1.8 1.8 0 0 0 0 3.6V17H3v-3.2a1.8 1.8 0 0 0 0-3.6z"/><path d="M15 7.5v1.5M15 11.2v1.6M15 15v1.5"/>'),
+  bag: ico('<path d="M5 8h14l-1.2 12H6.2z"/><path d="M9 8V6.5a3 3 0 0 1 6 0V8"/>'),
   clock: ico('<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>'),
   qr: ico('<path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3"/><rect x="8" y="8" width="3" height="3"/><rect x="13" y="8" width="3" height="3"/><rect x="8" y="13" width="3" height="3"/><path d="M13 13h3v3M14.5 16h1.5"/>', 30),
 };
@@ -39,11 +41,11 @@ const RANK = { ais: 0, free: 0, cp: 1, sim: 1, true: 2 };
 const PERSONAS = {
   true: {
     linked: { 'True 5G': true, 'ALL member': true, TrueMoney: false }, since: 2019,
-    game: { points: 2480, next: 3000, level: 12, tier: 'RED', nextTier: 'BLACK', streak: 4, today: 4, watched: 42, mult: 2 },
+    game: { points: 2480, expiring: 320, next: 3000, level: 12, tier: 'RED', nextTier: 'BLACK', streak: 4, today: 4, watched: 42, mult: 2 },
   },
   cp: {
     linked: { 'ALL member': true, 'True 5G': false, TrueMoney: false }, since: 2024,
-    game: { points: 640, next: 1000, level: 3, tier: 'CP', nextTier: 'RED', streak: 1, today: 1, watched: 18, mult: 1 },
+    game: { points: 640, expiring: 120, next: 1000, level: 3, tier: 'CP', nextTier: 'RED', streak: 1, today: 1, watched: 18, mult: 1 },
   },
   sim: {
     linked: { 'The Voice SIM': true, 'ALL member': false, TrueMoney: false }, since: 2026,
@@ -81,6 +83,8 @@ const outsider = () => RANK[AS] === 0;   // neither True nor CP: other networks 
 isFree = () => AS === 'free';   // iap.js's gate: the free persona gets the purchase flow
 const onlyFor = need => need === 2 ? 'เฉพาะลูกค้าทรู' : 'เฉพาะลูกค้าทรูและสมาชิก CP';
 const onlyForShort = need => need === 2 ? 'เฉพาะลูกค้าทรู' : 'ลูกค้าทรู · CP';   // for poster tags and benefit tiles
+// the True wordmark (the tab bar's), for the gradient circles that stand for True Privilege
+const TRUE_MARK = '<svg class="true-mark" viewBox="30 -45 428 318" aria-hidden="true"><g transform="translate(0,-832.36214) matrix(3.1204896,0,0,-3.1204896,-618.19688,2087.6059) matrix(2.3776479,0,0,2.3776479,259.74721,381.07242)"><path fill="currentColor" fill-rule="evenodd" d="m 0,0 -0.632,0 c -3.584,0 -6.484,-2.896 -6.484,-6.489 l 0,-9.248 4.671,0 0,9.022 c 0,1.355 1.088,2.434 2.445,2.434 l 2.731,0 L 2.731,0 0,0 Z m 23.511,-6.16 c 0.05,1.455 1.395,2.636 3.06,2.636 1.694,0 3.048,-1.168 3.072,-2.636 l -6.132,0 z m 10.667,-2.179 c -0.035,4.872 -2.685,8.707 -7.607,8.707 -4.222,0 -7.64,-3.416 -7.64,-8.119 0,-5.074 3.104,-8.078 7.674,-8.168 2.968,0 5.565,1.666 6.89,4.113 l -4.274,1.118 c -0.52,-0.778 -1.515,-1.318 -2.65,-1.318 -1.665,0 -3.01,1.195 -3.06,2.644 l 10.667,0 c 0.009,0.228 0,0.782 0,1.023 m -20.79,-1.045 c 0,-1.335 -1.089,-2.44 -2.449,-2.44 -1.346,0 -2.424,1.105 -2.424,2.44 l 0,7.13 C 8.515,-1.013 7.511,0 6.256,0 l -2.434,0 0,-8.773 c 0,-3.95 2.137,-7.146 7.117,-7.146 4.993,0 7.123,3.196 7.123,7.146 l 0,8.773 -4.674,0 0,-9.384 m -26.805,13.25 -4.67,0 0,-3.866 -2.205,0 0,-4.281 2.205,0 0,-5.018 c 0,-3.933 3.183,-6.438 7.114,-6.438 l 2.757,0 0,4.096 -2.764,0 c -1.344,0 -2.437,1.094 -2.437,2.438 l 0,4.922 3.061,0.011 c 1.191,0.051 2.14,1.028 2.14,2.244 l 0,2.026 -5.201,0 0,3.866"/></g></svg>';
 const lockMark = `<span class="lk">${I.lock}</span>`;
 
 // ---------- game layer (in-memory: a demo, nothing is saved) ----------
@@ -89,11 +93,12 @@ const CHECKIN = [10, 10, 10, 20, 10, 10, 100];
 // This week's mission: finish the episode before the live show, for a coffee at 7-Eleven, not points nobody can price.
 // Tied to what's airing (Thai-first), resumed in one tap from home; `at` = minutes watched of the player's EP_MIN
 const MISSION = { ep: 4, at: 32, done: false };
+// Prize first, then how: `r` is what you win (the card's title), `t` the way to get it
 const QUESTS = [
-  { i: I.play, t: 'ดู The Voice EP.4 ให้จบก่อนไลฟ์วันอาทิตย์', mission: true, r: 'กาแฟ All Café ฟรี' },
+  { logo: '7eleven.svg', t: 'ดู The Voice EP.4 ให้จบก่อนไลฟ์วันอาทิตย์', mission: true, r: 'กาแฟ All Café ฟรี 1 แก้ว' },
   { i: I.ball, t: 'ดูไลฟ์กีฬา 1 แมตช์', n: 0, of: 1, r: 'ลุ้นตั๋วชมขอบสนาม' },
-  { i: I.qr, t: 'สแกน QR ที่ 7-Eleven', n: 0, of: 1, r: 'แต้ม x2 7 วัน', scan: true },
-  { i: I.friends, t: 'ชวนเพื่อนลูกค้าทรูมาดูด้วย', n: 1, of: 3, r: '200 แต้ม' },
+  { i: I.qr, t: 'สแกน QR ที่ 7-Eleven', n: 0, of: 1, r: 'แต้ม x2 นาน 7 วัน', scan: true },
+  { i: I.friends, t: 'ชวนเพื่อนลูกค้าทรูมาดูด้วย 3 คน', n: 1, of: 3, r: '200 แต้ม' },
 ];
 // Watch to earn: minutes watched today pay out at each milestone, True customers at double rate (`mult`)
 const WATCH = [[15, 5], [30, 10], [60, 20], [120, 40]];
@@ -110,7 +115,7 @@ const num = n => n.toLocaleString('en-US');
 
 // Ready to use this month: free ones are claimed, the rest are paid for with TruePoint (`cost`)
 const REWARDS = [
-  { id: 'movie', i: I.play, t: 'หนังใหม่ฟรี 1 เรื่อง', s: 'เลือกจากหนังเข้าใหม่เดือนนี้', need: 1 },
+  { id: 'movie', i: I.ticket, t: 'ตั๋วหนังฟรี 1 ที่', s: 'ดูในโรงภาพยนตร์ที่ร่วมรายการ', need: 1 },
   // the whole home on one account: more people watching = harder to leave (was 4K, which most phones can't show)
   { id: 'family', i: I.friends, t: 'เพิ่มจอให้คนในบ้าน', s: 'ฟรี 1 เดือน · ดูพร้อมกัน 4 จอ', need: 2 },
   { id: 'cafe', logo: '7eleven.svg', t: 'คูปอง All Café 25 บาท', s: 'ใช้ได้ที่ 7-Eleven ทุกสาขา', need: 1, cost: 300 },
@@ -151,9 +156,9 @@ const monthEnd = () => { const d = new Date(); d.setMonth(d.getMonth() + 1, 0); 
 // Logos in site/img/cp: 7-Eleven from Wikimedia Commons, the ALL mark cropped from 7-Eleven TH's own member-card icon
 // (7eleven.co.th), TrueMoney and True from their Thai App Store icons. `mark` sits on a white tile, `icon` fills it.
 const CP = [
-  { mark: 'allmember.svg', k: 'ALL member · ใช้แต้มที่ 7-Eleven ได้', t: 'ช้อป 7-Eleven ทุก ฿25 รับ 1 แต้ม', a: 'ดูแต้ม' },
-  { icon: 'truemoney.png', k: 'TrueMoney', t: 'จ่ายผ่านวอลเล็ต รับแต้ม x2', a: 'เชื่อมบัญชี' },
-  { icon: 'true.png', k: 'True Shop', t: 'ซื้อมือถือใหม่ รับ 1,000 แต้ม', a: 'ดูสิทธิ์' },
+  { mark: 'allmember.svg', t: 'รับ 1 แต้ม ทุก ฿25', k: 'ช้อปที่ 7-Eleven ด้วย ALL member', a: 'ดูแต้ม' },
+  { icon: 'truemoney.png', t: 'รับแต้ม x2', k: 'จ่ายผ่านวอลเล็ต TrueMoney', a: 'เชื่อมบัญชี' },
+  { icon: 'true.png', t: 'รับ 1,000 แต้ม', k: 'ซื้อมือถือใหม่ที่ True Shop', a: 'ดูสิทธิ์' },
 ];
 
 const ciTag = t => `<i class="pv-tag">${t}</i>`;
@@ -175,6 +180,7 @@ const checkins = g => CHECKIN.map((p, d) => {
 const SIM_BTN = `<button class="pv-cta2" data-sim><b>ซื้อ The Voice SIM ฿99</b><span>ไม่ต้องย้ายค่าย · eSIM ผ่านแอปทรู หรือรับที่ 7-Eleven</span></button>`;
 // the SIM only unlocks The Voice, so it's offered for The Voice titles and on the card, not for other locked titles
 const joinButtons = (t = '') => `<div class="pv-join">
+    ${outsider() || AS === 'cp' ? `<button class="pv-cta2" data-verify><b>เป็นลูกค้าทรูอยู่แล้ว?</b><span>ยืนยันเบอร์ด้วยรหัส SMS · 1 นาที</span></button>` : ''}
     ${AS === 'sim' ? `<button class="pv-cta" data-join="true"><b>อัปเกรดเป็นทรูรายเดือน</b><span>ปลดล็อก True Exclusive ทุกเรื่อง จอเพิ่มให้คนในบ้าน และแต้ม x2</span></button>`
       : AS !== 'true' ? `<button class="pv-cta" data-join="true"><b>ย้ายมาทรู เบอร์เดิม</b><span>ออนไลน์ 15 นาที · ปลดล็อกทุกสิทธิ์</span></button>` : ''}
     ${(outsider() || AS === 'cp') && (!t || /voice/i.test(t)) ? SIM_BTN : ''}
@@ -234,7 +240,7 @@ function entitlements() {
     </details>`;
 }
 
-function card() {
+function card(tray = '') {
   const g = GAME(), p = PERSONAS[AS];
   if (!g) return `<div class="pv-card off">
       <div class="pv-card-top"><b>TRUE PRIVILEGE</b><span>${I.lock}ยังไม่ได้รับสิทธิ์</span></div>
@@ -243,12 +249,19 @@ function card() {
     </div>`;
   return `<div class="pv-card">
       ${swoosh('card')}
-      <div class="pv-card-top"><b>TRUE PRIVILEGE</b><span>LV.${g.level} · ${g.tier}</span></div>
+      <div class="pv-card-top"><b>TRUE PRIVILEGE<small>สมาชิกตั้งแต่ ${p.since}</small></b><span>LV.${g.level} · ${g.tier}</span></div>
       <div class="pv-points"><b data-points>${num(g.points)}</b> TruePoint</div>
       <div class="pv-xp"><i style="width:${pct(g.points, g.next)}" data-xp></i></div>
       <small class="pv-xp-note">อีก <b data-left>${num(Math.max(0, g.next - g.points))}</b> แต้ม สู่ระดับ ${g.nextTier}</small>
-      <div class="pv-linked">${Object.entries(p.linked).map(([name, on]) => `<span class="${on ? 'on' : ''}">${on ? I.check : '+'}${esc(name)}</span>`).join('')}</div>
-    </div>`;
+      <div class="pv-linked">${Object.entries(p.linked).map(([name, on]) => `<span class="${on ? 'on' : ''}"${!on && name === 'True 5G' ? ' data-verify' : ''}>${on ? I.check : '+'}${esc(name)}</span>`).join('')}</div>
+    </div>
+    ${tray}${expiry(g)}`;
+}
+// Points run out at the end of the year: the ones that will, and a way to spend them (rewards use the oldest first)
+function expiry(g) {
+  if (!g.expiring) return '';
+  const end = new Date(new Date().getFullYear(), 11, 31), days = Math.ceil((end - Date.now()) / 864e5);
+  return `<a class="pv-exp" data-exp>${I.clock}<span><b>${num(g.expiring)} แต้ม</b>หมดอายุ ${end.toLocaleDateString('th-TH', { day: 'numeric', month: 'short' })}${days <= 60 ? ` · อีก ${days} วัน` : ''}</span><em>ใช้แลกรางวัล ›</em></a>`;
 }
 
 const reward = r => {
@@ -258,9 +271,9 @@ const reward = r => {
       <em class="rw-foot">${I.lock}${onlyFor(r.need)}</em></a>`;
   const c = CLAIMED.get(r.id), short = !c && r.cost && g.points < r.cost;
   // claimed: what it became (the movie, the screens, the coupon) and a way back to it
-  const sub = c && c.pick ? `ปลดล็อก ${esc(c.pick.t)}` : c && r.id === 'family' ? `เปิดใช้แล้ว · เชิญแล้ว ${c.invites} คน` : r.s;
+  const sub = c && r.id === 'movie' ? 'รับตั๋วแล้ว · แสดง QR ที่โรง' : c && r.id === 'family' ? `เปิดใช้แล้ว · เชิญแล้ว ${c.invites} คน` : r.s;
   const btn = used ? `<button disabled>${I.check}ใช้แล้ว</button>`
-    : c ? `<button class="on" data-use="${r.id}">${{ movie: 'ดูเลย', family: 'จัดการ', tmn: 'ดูโค้ด' }[r.id] || 'ดูคูปอง'}</button>`
+    : c ? `<button class="on" data-use="${r.id}">${{ movie: 'ดูตั๋ว', family: 'จัดการ', tmn: 'ดูโค้ด' }[r.id] || 'ดูคูปอง'}</button>`
     : `<button data-use="${r.id}" ${short ? 'disabled' : ''}>${short ? 'แต้มไม่พอ' : r.cost ? 'แลกเลย' : 'ใช้สิทธิ์'}</button>`;
   return `<div class="rw${used ? ' used' : ''}${c ? ' claimed' : ''}">${pic}<b>${r.t}</b><span>${sub}</span>
       <em class="rw-foot"><small>${c ? 'ใช้ได้' : r.cost ? `${num(r.cost)} แต้ม ·` : 'ฟรี ·'} ถึง ${c && r.id === 'family' ? dayTh(30).replace(/^\S+ /, '') : monthEnd()}</small>${btn}</em></div>`;
@@ -309,25 +322,21 @@ const planTicket = p => `<a class="rw plan${p.rec ? ' rec' : ''}" data-buy-plan=
     <b>${p.name}</b><span>${p.what}<br>${p.where} · ${p.screens} จอ</span>
     <em class="rw-foot"><strong>${priceTag(p)}<small>/เดือน</small></strong><button>สมัคร</button></em></a>`;
 const dealLine = () => `<p class="plan-deal">${I.crown}${trueCust() ? 'ราคาพิเศษสำหรับลูกค้าทรู ทุกแพ็กเกจ' : 'ลูกค้าทรูจ่ายถูกกว่า สูงสุด ฿40/เดือน'}</p>`;
+// What you have, small and tucked under the membership card as one tray: the package as one row (name, price, renewal,
+// เปลี่ยน; a pending downgrade in amber) and สิทธิ์ของฉัน folded to one row
 function mineSec() {
   const mine = planOf(MY_PLAN), next = planOf(NEXT_PLAN);
-  // a small card of its own (label + state, plan and price, change), calm but clearly the thing you pay for
-  const current = mine && `<div class="plan-cur">
-      <span class="plan-cur-k">แพ็กเกจของคุณ<em class="ent-state">ใช้งานอยู่</em></span>
-      <span class="plan-cur-main"><i class="rw-ico">${PLAN_ICO[mine.id]}</i>
-        <span class="plan-cur-t"><b>${mine.name}</b><strong>${trueCust() ? `<s>${baht(mine.was)}</s>` : ''}${baht(cost(mine))}<small>/เดือน</small></strong></span>
-        <button class="plan-chg" data-plan-change>เปลี่ยน</button></span>
-      <span class="plan-cur-meta"><span>${mine.what} · ${mine.where} · ${mine.screens} จอ</span><span>ต่ออายุ ${dayTh(RENEW_IN).replace(/^\S+ /, '')}</span></span>
-      ${next ? `<span class="plan-cur-next">จากนั้นเปลี่ยนเป็น ${next.name} ${baht(cost(next))}/เดือน</span>` : ''}
-    </div>`;
-  return `<section class="pv-sec pv-mine">
-      <h2>ของฉัน</h2>
-      ${current || ''}
-      ${entitlements()}
-      ${mine ? '' : `<h3 class="plan-sub">แพ็กเกจ NOW<small>ยังไม่มีแพ็กเกจ</small></h3>${dealLine()}
-      <div class="row">${PLANS.map(planTicket).join('')}</div>`}
-    </section>`;
+  const plan = mine ? `<div class="tray-plan"><i>${PLAN_ICO[mine.id]}</i>
+      <span><b>${mine.name}</b><small>${trueCust() ? `<s>${baht(mine.was)}</s> ` : ''}${baht(cost(mine))}/เดือน · ต่ออายุ ${dayTh(RENEW_IN).replace(/^\S+ /, '')}</small>
+        ${next ? `<small class="tray-next">จากนั้นเปลี่ยนเป็น ${next.name} ${baht(cost(next))}/เดือน</small>` : ''}</span>
+      <button data-plan-change>เปลี่ยน</button></div>` : '';
+  return `<div class="pv-tray">${plan}${entitlements()}</div>`;
 }
+// no package yet: the plans at the True price, straight under the card (mineSec keeps only what you already have)
+const planSec = () => `<section class="pv-sec pv-plans">
+    <h2>แพ็กเกจ NOW<small>ยังไม่มีแพ็กเกจ</small></h2>${dealLine()}
+    <div class="row">${PLANS.map(planTicket).join('')}</div>
+  </section>`;
 // the other plans as rows: upgrades with what each adds and + the difference a month, then the cheaper ones quieter
 function planSheet() {
   const mine = planOf(MY_PLAN);
@@ -418,62 +427,204 @@ function setPlan(id) {
 // check-in, watching, the group's shops). Then the titles membership opens, as one rail (True Exclusive and free titles; no early access, which NOW won't have). Non-members get one pitch,
 // on the card; the sections below show what they'd get, locked
 function privilege(shelves) {
+  if (AS === 'true' && WELCOME) return welcomePage();
+  if (AS === 'true' && !LINKED) return onboardPage();
+  return GAME() ? memberPage(shelves) : nonTruePage(shelves);
+}
+
+// ---------- first run for a True customer: the number is found on the network, they allow NOW to use it, confirm it
+// with an SMS code, see what they now have, and from then on the tab opens on the member page. LINKED is remembered
+// per browser; the demo panel's เบอร์ทรู switch (?linked=0|1) resets it ----------
+const LINKED_KEY = 'now-cp-linked';
+let LINKED = (() => {
+  const q = new URLSearchParams(location.search).get('linked');
+  try { if (q) localStorage.setItem(LINKED_KEY, q); return (q || localStorage.getItem(LINKED_KEY)) === '1'; } catch (e) { return q === '1'; }
+})();
+let OB = 'detect', WELCOME = false, NOTIFY = true;
+const fmtNum = n => n.replace(/^(\d{3})(\d{3})(\d{4})$/, '$1-$2-$3');
+const onboardPage = () => OB === 'detect'
+  ? `<section class="ob ob-detect"><i class="ob-mark"><img src="/img/cp/true.png" alt=""></i>
+      <h2>กำลังตรวจสอบเบอร์ของคุณ</h2><p>ผ่านเครือข่ายทรูมูฟ เอช ไม่ต้องกรอกอะไร</p><span class="vf-spin"></span></section>`
+  : `<section class="ob ob-found">
+      <span class="ob-k">${I.check}พบเบอร์ทรูของคุณ</span>
+      <div class="ob-num"><i class="ob-mark"><img src="/img/cp/true.png" alt=""></i><span><b>${fmtNum(ACCOUNT.mobile)}</b>ทรูมูฟ เอช รายเดือน</span><em>ลูกค้าทรู</em></div>
+      <h2>รับสิทธิ์ลูกค้าทรูบน NOW</h2>
+      <ul class="ob-get">${['True Exclusive ทุกเรื่อง ไม่มีโฆษณา', 'รางวัลทุกเดือน ตั๋วหนังฟรี จอเพิ่มให้คนในบ้าน', 'แต้ม x2 ทุกครั้งที่ดู'].map(t => `<li>${I.check}${t}</li>`).join('')}</ul>
+      <div class="ob-perm">
+        <b>อนุญาตให้ TrueVisions NOW</b>
+        <span>${I.check}ใช้เบอร์และแพ็กเกจทรูของคุณ เพื่อเปิดสิทธิ์</span>
+        <span>${I.check}สะสมและใช้ TruePoint ในบัญชีนี้</span>
+        <label class="ob-opt"><span>แจ้งเตือนรางวัลและภารกิจใหม่<small>ไม่บังคับ</small></span><button class="ob-tog${NOTIFY ? ' on' : ''}" data-ob-notify aria-label="แจ้งเตือน"><i></i></button></label>
+      </div>
+      <button class="pv-cta" data-ob-allow><b>อนุญาตและรับสิทธิ์</b><span>ยืนยันด้วยรหัส SMS อีกขั้นเดียว</span></button>
+      <button class="vf-link ob-other" data-verify>ไม่ใช่เบอร์ของฉัน</button>
+      <p class="ob-fine">ยกเลิกการเชื่อมได้ทุกเมื่อที่ โปรไฟล์ › สิทธิ์ลูกค้าทรู · <u>นโยบายความเป็นส่วนตัว</u></p>
+    </section>`;
+// what they have now: their card (the TruePoint they already had comes with them) and what's ready
+const welcomePage = () => `<section class="ob ob-welcome">
+    <span class="ob-k">${I.check}เชื่อมเบอร์แล้ว</span>
+    <h2>ยินดีต้อนรับสู่ True Privilege</h2>
+    <div class="ob-card">${card().replace(/\s*<a class="pv-exp"[\s\S]*?<\/a>/, '')}</div>
+    <p class="ob-note">แต้ม TruePoint ที่คุณมีอยู่ ใช้บน NOW ได้แล้ว</p>
+    <ul class="ob-ready">
+      <li><i>${I.gift}</i><span><b>รางวัลเดือนนี้ ${REWARDS.filter(r => can(r.need) && !USED.has(r.id)).length} รายการ</b>ตั๋วหนังฟรี จอเพิ่ม กาแฟ All Café</span></li>
+      <li><i>${I.crown}</i><span><b>True Exclusive ปลดล็อกแล้ว</b>ดูทุกเรื่อง ไม่มีโฆษณา</span></li>
+      <li><i>${I.play}</i><span><b>แต้ม x2 เริ่มนับวันนี้</b>ดูวันละ 2 ชม. รับสูงสุด 150 แต้ม</span></li>
+    </ul>
+    <button class="pv-cta" data-ob-start><b>เริ่มใช้สิทธิ์</b><span>ภารกิจแรก: กาแฟ All Café ฟรี</span></button>
+  </section>`;
+const privEl = () => document.getElementById('priv');
+const repaintPriv = () => { privEl().innerHTML = privilege(SHELVES); privEl().scrollTop = 0; };
+// the tab was opened (or the persona switched) while the number isn't linked: detect it, then show what was found
+function startOnboard() {
+  if (AS !== 'true' || LINKED || WELCOME || !SHELVES.length) return;
+  OB = 'detect'; repaintPriv();
+  setTimeout(() => { if (AS === 'true' && !LINKED && OB === 'detect') { OB = 'found'; repaintPriv(); } }, 800);
+}
+function setLinked(on) {
+  LINKED = on; WELCOME = false; OB = 'detect';
+  try { localStorage.setItem(LINKED_KEY, on ? '1' : '0'); } catch (e) {}
+  const u = new URL(location.href);
+  if (u.searchParams.has('linked')) { u.searchParams.set('linked', on ? '1' : '0'); history.replaceState(null, '', u.pathname + u.search); }
+  paintAs();
+  if (!privEl().hidden) startOnboard();
+}
+// a quest, prize first: what you win, how, and how far along
+const questRow = (q, g) => `<a ${q.scan ? 'data-scan' : q.mission && !MISSION.done ? 'data-mission' : ''}>
+    ${q.logo ? `<i class="q-ico logo">${q.mission && MISSION.done ? I.check : `<img src="/img/cp/${q.logo}" alt="">`}</i>` : `<i class="q-ico">${q.i}</i>`}
+    <span class="q-body"><b>${q.r}</b><small>${q.t}</small><span class="pv-bar"><i style="width:${q.mission ? pct(MISSION.at, EP_MIN) : pct(q.n, q.of)}"></i></span></span>
+    <span class="q-side"><small>${q.mission ? MISSION.done ? 'สำเร็จแล้ว' : `เหลือ ${EP_MIN - MISSION.at} นาที` : `${q.n}/${q.of}`}</small></span></a>`;
+
+// True (and the club's CP / SIM members): what I have, then what's on. The card with the package and rights tucked
+// under it, rewards to use now, events before the seats go, today's game (check-in, watch meter, the x2 rail: what
+// to watch to fill it), then
+// this week's quests, ending on the partner shops as the quests' last row.
+// CP and SIM members, in the club but not on True, get one card on what moving adds.
+function memberPage(shelves) {
+  const g = GAME(), ready = REWARDS.filter(r => can(r.need) && !USED.has(r.id)).length;
   const by = kind => shelves.find(s => s.kind === kind && s.items && s.items.length);
   const orig = (by('only_now_shelf') || { items: [] }).items.filter(it => it.poster).slice(0, 4);
-  const titles = [...(RAIL ? RAIL.items.slice(0, 4).map(txCard) : []), ...orig.map(it => pvPoster(it, 'ฟรี', 1))];
-  const g = GAME(), off = g ? '' : ' off', lock = `<small>${I.lock}${onlyFor(1)}</small>`;
-  const ready = REWARDS.filter(r => can(r.need) && !USED.has(r.id)).length;
-  return `<header class="pv-head">
-      <span>${g ? `${PERSONAS[AS].since < new Date().getFullYear() ? 'ยินดีต้อนรับกลับสู่คลับ' : 'ยินดีต้อนรับสู่คลับ'} · สมาชิกตั้งแต่ ${PERSONAS[AS].since}` : 'คลับที่คุณยังไม่ได้เข้า'}</span>
-    </header>
-    ${card()}
-    ${mineSec()}
+  // no exclusive titles yet: the rail is this week's picks that earn double points, open to anyone who can play them
+  const x2 = it => `<a class="poster" ${/voice/i.test(it.t) ? 'data-voice' : txHref(it)}>${ciTag('แต้ม x2')}${img(it.poster, it.t, 320)}</a>`;
+  const titles = [...(RAIL ? RAIL.items.slice(0, 4) : []), ...orig].map(x2);
+  const noPlan = !planOf(MY_PLAN);
+  const today = earnedBy(g.watched, g.mult) + (g.today > 0 ? CHECKIN[g.today - 1] : 0);
+  return `${card(mineSec())}
+    ${noPlan ? planSec() : ''}
     <section class="pv-sec pv-now">
-      <h2>${g ? 'รางวัลเดือนนี้' : 'ลูกค้าทรูได้อะไรเดือนนี้'}${g ? `<small><b>${ready}</b> รายการพร้อมใช้</small>` : ''}</h2>
+      <h2>รางวัลเดือนนี้<small><b>${ready}</b> รายการพร้อมใช้</small></h2>
       <div class="row pv-rewards">${REWARDS.map(reward).join('')}</div>
-      <section class="pv-sub">
-        <h3>กิจกรรมเฉพาะสมาชิก<small>ที่นั่งจำกัด</small></h3>
-        <div class="row pv-events">${EVENTS.map(e => eventCard(e, shelves)).join('')}</div>
-      </section>
     </section>
-    <section class="pv-sec pv-earn${off}">
-      <h2>สะสมแต้ม${g ? '<small>แต้มเข้าการ์ดทันที</small>' : lock}</h2>
+    <section class="pv-sec pv-events-sec">
+      <h2>กิจกรรมเฉพาะสมาชิก<small>ที่นั่งจำกัด</small></h2>
+      <div class="row pv-events">${EVENTS.map(e => eventCard(e, shelves)).join('')}</div>
+    </section>
+    <section class="pv-sec pv-earn pv-today">
+      <h2>วันนี้<small>ได้แล้ว <b>${today}</b> แต้ม</small></h2>
       <section class="pv-sub">
-        <h3>ภารกิจสัปดาห์นี้${g ? '<small>รีเซ็ตในอีก 3 วัน</small>' : ''}</h3>
-        <div class="pv-quests">${QUESTS.map(q => `<a ${q.scan && g ? 'data-scan' : q.mission && g && !MISSION.done ? 'data-mission' : ''}>
-          <i class="q-ico">${q.mission && MISSION.done ? I.check : q.i}</i>
-          <span class="q-body"><b>${q.t}</b><span class="pv-bar"><i style="width:${!g ? 0 : q.mission ? pct(MISSION.at, EP_MIN) : pct(q.n, q.of)}"></i></span></span>
-          <span class="q-side"><em>${q.r}</em><small>${!g ? `0/${q.of || 1}` : q.mission ? MISSION.done ? 'สำเร็จแล้ว' : `เหลือ ${EP_MIN - MISSION.at} นาที` : `${q.n}/${q.of}`}</small></span></a>`).join('')}</div>
-      </section>
-      <section class="pv-sub">
-        <h3>เช็กอินรายวัน${g ? `<small>${I.flame}ต่อเนื่อง <b data-streak>${g.streak}</b> วัน</small>` : ''}</h3>
+        <h3>เช็กอินครบ 7 วัน รับกล่องสุ่ม<small>${I.flame}ต่อเนื่อง <b data-streak>${g.streak}</b> วัน</small></h3>
         <div class="pv-checkin">${checkins(g)}</div>
       </section>
       ${watchMeter(g)}
-      <section class="pv-sub">
-        <h3>ร้านในเครือ</h3>
-        <div class="pv-cp">${CP.map(p => `<a>
-          <i class="${p.mark ? 'mark' : 'icon'}"><img src="/img/cp/${p.mark || p.icon}" alt=""></i>
-          <span><b>${esc(p.t)}</b>${esc(p.k)}</span><em>${p.a}</em></a>`).join('')}</div>
-      </section>
+      ${titles.length ? `<section class="pv-sub pv-rail"><h3>ดูเรื่องนี้ได้แต้ม x2<small>ถึงวันอาทิตย์</small></h3><div class="row">${titles.join('')}</div></section>` : ''}
     </section>
-    ${titles.length ? `<section class="pv-sec pv-rail"><h2>ดูได้เพราะเป็นลูกค้าทรู${can(1) ? '' : lock}</h2><div class="row">${titles.join('')}</div></section>` : ''}
-    <p class="pv-foot">ลูกค้าทรูและสมาชิกเครือ CP รับสิทธิ์อัตโนมัติ เมื่อเชื่อมบัญชีกับ TrueVisions NOW</p>`;
+    <section class="pv-sec pv-earn pv-week">
+      <h2>สัปดาห์นี้<small>รีเซ็ตในอีก 3 วัน</small></h2>
+      <div class="pv-quests">${QUESTS.map(q => questRow(q, g)).join('')}
+        <a class="q-more" data-more-quests><i class="q-ico">${I.bag}</i><span class="q-body"><b>แต้มจากร้านในเครือ</b><small>7-Eleven, TrueMoney, True Shop</small></span><em>›</em></a></div>
+    </section>
+    ${AS === 'true' ? '' : `<a class="pv-move" data-join-sheet data-club data-need="2" data-t="True Exclusive"><span><b>ย้ายมาทรู รับแต้ม x2</b>และ True Exclusive ทุกเรื่อง จอเพิ่มให้คนในบ้าน</span><em>ดูวิธี ›</em></a>`}`;
+}
+// the partner shops: ways to earn that aren't tasks, out of the way
+function questsSheet() {
+  sheet(`<div class="ev-sh qs-sh"><h3>แต้มจากร้านในเครือ</h3>
+      <div class="pv-cp">${CP.map(p => `<a><i class="${p.mark ? 'mark' : 'icon'}"><img src="/img/cp/${p.mark || p.icon}" alt=""></i>
+        <span><b>${esc(p.t)}</b>${esc(p.k)}</span><em>${p.a}</em></a>`).join('')}</div></div>`);
+}
+
+// Not True: one message and its steps, not the member page under locks. Paying for NOW without switching comes last.
+// No exclusive titles yet, so the non-True page sells what a True number gets today: the perks as three tickets fanned
+// like posters (the True price in the middle), and their monthly value added up from parts anyone can check
+const NT_SAVE = Math.max(...PLANS.map(p => p.was - p.price));
+const NT_VALUE = [['จอเพิ่ม', 100], ['ส่วนลด', NT_SAVE], ['กาแฟ', 25]];
+const NT_PERKS = [
+  { i: '<img src="/img/cp/7eleven.svg" alt="">', b: 'กาแฟฟรี', s: 'All Café', h: 'รับกาแฟ All Café ฟรี' },
+  { ci: true, k: 'ราคาลูกค้าทรู', b: `-฿${NT_SAVE}`, s: 'ทุกเดือน แพ็กเกจ NOW', h: `จ่ายแพ็กเกจ NOW ถูกลง ฿${NT_SAVE}/เดือน` },
+  { i: I.play, b: 'แต้ม x2', s: 'ทุกครั้งที่ดู', h: 'รับแต้ม x2 ทุกครั้งที่ดู' },
+];
+// What not being True costs, dated: what True customers get this month with real limits
+// (seats left from `EVENTS`, the month-end cut-off), who just claimed something (`NT_CLAIMS`, a rotating line) and
+// the move bonus with its deadline. Limits are the club's own (seats, month end), never a fake timer
+const NT_BONUS = 500;
+const NT_CLAIMS = [
+  ['คุณ ป***ย์', 'รับกาแฟ All Café ฟรี'], ['คุณ ส***า', 'จองที่ The Voice ไลฟ์ในสตูดิโอ 2 ที่'], ['คุณ ก***ร', 'รับตั๋วหนังฟรี'],
+  ['คุณ น***ท', 'ได้ 150 แต้มจากการดู'], ['คุณ ม***ี', 'เพิ่มจอให้คนในบ้านฟรี'], ['คุณ อ***ค', 'แลกคูปองลด 50 บาท'],
+];
+let ntClaim = 0;
+const daysLeft = () => { const n = new Date(); return new Date(n.getFullYear(), n.getMonth() + 1, 0).getDate() - n.getDate(); };
+const ntClaimLine = () => { const [who, what] = NT_CLAIMS[ntClaim % NT_CLAIMS.length]; return `<b>${who}</b> ${what}<small>เมื่อสักครู่</small>`; };
+// who each row is for: most open with free ALL member too, so the page doesn't undersell its easiest step
+const ntWho = need => need === 2 ? 'เฉพาะลูกค้าทรู' : 'ทรู · ALL member';
+// One lead step per persona, right under the hero so it's on the first screen: a NOW account with no package may well
+// be True already (verify first); an AIS number can't verify, so ALL member leads and the move is the big upgrade.
+// The other steps follow the month's list
+const ntSteps = () => {
+  const s = {
+    verify: lead => `<a class="nt-step${lead}" data-verify><span><b>เป็นลูกค้าทรูอยู่แล้ว?</b>ยืนยันเบอร์ใน 1 นาที แล้วดูได้ทันที</span><em class="${lead ? 'w' : ''}">ยืนยัน</em></a>`,
+    cp: lead => `<a class="nt-step${lead}" data-join="cp"><span><b>เริ่มฟรีกับ ALL member</b>รับตั๋วหนังฟรี สะสมแต้ม และกิจกรรมสมาชิกทันที</span><em class="${lead ? 'w' : ''}">สมัครฟรี</em></a>`,
+    move: lead => `<a class="nt-step bonus${lead}" data-join="true"><i class="nt-bonus">${I.gift}ย้ายภายใน ${monthEnd()} รับ ${num(NT_BONUS)} แต้มต้อนรับ · อีก ${daysLeft()} วัน</i><span><b>ย้ายมาทรู เบอร์เดิม</b>ได้ทุกสิทธิ์ รอบฉายพิเศษ และแพ็กเกจ NOW ถูกลง ฿20/เดือน</span><em class="ci">ย้ายออนไลน์</em></a>`,
+  };
+  const order = AS === 'ais' ? ['cp', 'move'] : ['verify', 'cp', 'move'];
+  return { lead: s[order[0]](' lead'), rest: order.slice(1).map(k => s[k]('')).join('') };
+};
+function nonTruePage(shelves) {
+  const movie = REWARDS.find(r => r.id === 'movie'), steps = ntSteps();
+  const evRow = e => {
+    const pic = eventPic(e, shelves || []), tag = e.seats > 0
+      ? `<em class="hot">เหลือ ${e.seats} ที่</em><small>อีก ${e.days} วัน</small>`
+      : `<em>เต็มแล้ว</em><small>จองหมดใน 2 วัน</small>`;
+    return `<a class="nt-row" data-join-sheet data-club data-need="${e.need}" data-t="${esc(e.t)}" data-h="${esc(`จองที่ ${e.kind} ${e.t}`)}"${pic ? ` data-img="${esc(pic)}"` : ''}>
+        <span class="nt-thumb">${pic ? `<img src="${esc(pic)}" alt="">` : ''}${lockMark}</span>
+        <span class="nt-what"><b>${e.t}</b><small>${e.kind} · ${ntWho(e.need)}</small></span><span class="nt-tag">${tag}</span></a>`;
+  };
+  return `<section class="nt">
+      <div class="nt-posters">${[NT_PERKS[0], NT_PERKS[1], NT_PERKS[2]].map((k, i) => `<a class="nt-p nt-perk p${[1, 0, 2][i]}${k.ci ? ' ci' : ''}" data-join-sheet data-club data-need="2" data-t="${esc(k.b)}" data-h="${esc(k.h)}">
+        ${k.k ? `<small class="nt-perk-k">${k.k}</small>` : `<span class="nt-perk-i">${k.i}</span>`}<b>${k.b}</b><small>${k.s}</small><i class="nt-perk-cut"></i><em>TRUE PRIVILEGE</em></a>`).join('')}</div>
+      <h2>เบอร์ทรูได้มากกว่าบน NOW</h2>
+      <p class="nt-val">${NT_VALUE.map(([t, v]) => `<span>${t} ${baht(v)}</span>`).join('')}</p>
+      <p>รวมมูลค่ากว่า <b>${baht(NT_VALUE.reduce((t, [, v]) => t + v, 0))}</b>/เดือน</p>
+      <span class="nt-proof"><i class="live"></i>ลูกค้าทรู <b data-watching>${num(watching)}</b> คนกำลังดูอยู่ตอนนี้</span>
+    </section>
+    <section class="nt-steps nt-first">${steps.lead}</section>
+    <section class="nt-month">
+      <h3>สิทธิ์สมาชิกเดือนนี้</h3>
+      <a class="nt-row" data-join-sheet data-club data-need="${movie.need}" data-t="${esc(movie.t)}" data-h="${esc(`รับ${movie.t}`)}">
+        <span class="nt-thumb ic">${movie.i}${lockMark}</span>
+        <span class="nt-what"><b>${movie.t}</b><small>โรงภาพยนตร์ · ${ntWho(movie.need)}</small></span><span class="nt-tag"><em class="hot">หมดสิทธิ์ ${monthEnd()}</em><small>ไม่สะสมไปเดือนหน้า</small></span></a>
+      ${EVENTS.map(evRow).join('')}
+      <p class="nt-ticker" data-ticker><i class="live"></i><span>${ntClaimLine()}</span></p>
+    </section>
+    <section class="nt-steps">${steps.rest}
+    </section>
+    <section class="nt-plans"><h3>แพ็กเกจ NOW ไม่ต้องย้ายค่าย</h3>
+      ${dealLine()}<div class="row">${PLANS.map(planTicket).join('')}</div>
+    </section>`;
 }
 
 function watchMeter(g) {
   const mult = g ? g.mult : 2, min = g ? g.watched : 0;
   const note = !g ? '' : mult > 1 ? '<small class="wm-x">ลูกค้าทรูรับ x2</small>' : '<small>ย้ายมาทรูรับ x2</small>';
   return `<section class="pv-sub">
-      <h3>ดูแล้วได้แต้ม${note}</h3>
-      <div class="pv-meter">
-        <div class="wm-top"><span><b data-min>${min}</b> นาทีวันนี้</span><span>ได้แล้ว <b data-earned>${earnedBy(min, mult)}</b> / ${earnedBy(WATCH_MAX, mult)} แต้ม</span></div>
+      <h3>รับสูงสุด ${earnedBy(WATCH_MAX, mult)} แต้มวันนี้${note}</h3>
+      <details class="pv-meter wm-fold">
+        <summary><span class="wm-top"><span><b data-min>${min}</b> นาทีวันนี้</span><span>ได้แล้ว <b data-earned>${earnedBy(min, mult)}</b> / ${earnedBy(WATCH_MAX, mult)} แต้ม</span></span>${CHEV}
+          <i class="wm-mini"><i data-mini style="width:${pct(earnedBy(min, mult), earnedBy(WATCH_MAX, mult))}"></i></i></summary>
         <div class="wm-track"><i class="wm-fill" data-fill style="width:${watchPos(min)}"></i>
           ${WATCH.map(([m, p]) => `<span class="wm-stop${min >= m ? ' hit' : ''}" data-stop="${m}" style="left:${watchPos(m)}"><em>+${p * mult}</em><i></i><small>${m < 60 ? `${m} นาที` : `${m / 60} ชม.`}</small></span>`).join('')}
         </div>
         ${g ? `<p class="wm-reset${min >= WATCH_MAX ? ' done' : ''}" data-reset>${wmReset(g)}</p>
         <button class="wm-sim" data-watch${min >= WATCH_MAX ? ' hidden' : ''}>${I.play}จำลองการดู 15 นาที<small>เดโม</small></button>` : '<p class="wm-reset">' + I.clock + 'นับใหม่ทุกวันตอนเที่ยงคืน</p>'}
-      </div>
+      </details>
     </section>`;
 }
 // The meter is daily: it says when it starts over, and once full, that it's done for today
@@ -524,6 +675,7 @@ function addWatch(min) {
     q('[data-min]').textContent = g.watched;
     q('[data-fill]').style.width = watchPos(g.watched);
     q('[data-earned]').textContent = earnedBy(g.watched, g.mult);
+    q('[data-mini]').style.width = pct(earnedBy(g.watched, g.mult), earnedBy(WATCH_MAX, g.mult));
     q('[data-reset]').innerHTML = wmReset(g);
     q('[data-reset]').classList.toggle('done', g.watched >= WATCH_MAX);
     if (g.watched >= WATCH_MAX) q('[data-watch]').hidden = true;
@@ -541,19 +693,13 @@ const watchMore = () => addWatch(15);
 // the TrueMoney discount gives a code. Claimed rewards reopen where they left off
 const rwHead = r => `${r.logo ? `<i class="rw-logo big${r.icon ? ' icon' : ''}"><img src="/img/cp/${r.logo}" alt=""></i>` : `<i class="rw-ico big">${r.i}</i>`}<h3>${r.t}</h3>`;
 const rwCode = r => `${r.id === 'tmn' ? 'NOW50' : 'AC'}-${String(70413 + r.id.length * 137).slice(-5)}`;
-const newMovies = () => {
-  const seen = new Set();
-  return ['Top 10 ภาพยนตร์', 'ฮอลลีวูดฮิต', 'ลิสต์เด็ดธันวาคม'].flatMap(t => (SHELVES.find(s => s.title === t) || { items: [] }).items)
-    .filter(it => it.type === 'tvs-movie' && it.poster && !seen.has(it.id) && seen.add(it.id)).slice(0, 6);
-};
 function useReward(btn) {
   const r = REWARDS.find(x => x.id === btn.dataset.use), g = GAME();
   const claim = data => {
-    if (r.cost && !CLAIMED.has(r.id)) g.points -= r.cost;
+    if (r.cost && !CLAIMED.has(r.id)) { g.points -= r.cost; g.expiring = Math.max(0, (g.expiring || 0) - r.cost); }
     CLAIMED.set(r.id, { code: rwCode(r), ...data });
     paintAs();
   };
-  let pick = null;
   const views = {
     // a point reward: what it costs against what you have
     confirm: () => `${rwHead(r)}<p>${r.s}</p>
@@ -567,13 +713,14 @@ function useReward(btn) {
     code: () => `<p class="ev-done">${I.check}แลกแล้ว</p>${rwHead(r)}
       <div class="rw-code"><b>${CLAIMED.get(r.id).code}</b><button data-rw-copy>คัดลอก</button></div>
       <p>ใช้ลด ฿50 เมื่อสมัครแพ็กเกจ NOW ผ่านเว็บไซต์ TrueVisions NOW หรือแอปทรู แล้วจ่ายด้วย TrueMoney · ไม่รวมการสมัครผ่าน App Store · ถึง ${monthEnd()}</p>`,
-    // the movie: choose from this month's new films, unlock for 48 hours, watch
-    movies: () => `${rwHead(r)}<p>เลือก 1 เรื่องจากหนังเข้าใหม่เดือนนี้ ดูได้ 48 ชั่วโมงหลังกดดู</p>
-      <div class="rw-picks">${newMovies().map((m, i) => `<button class="${pick === i ? 'on' : ''}" data-rw-pick="${i}"><img src="${esc(m.poster)}" alt="${esc(m.t)}">${pick === i ? `<i>${I.check}</i>` : ''}</button>`).join('')}</div>
-      <button class="pv-cta" data-rw-go ${pick === null ? 'disabled' : ''}><b>${pick === null ? 'เลือกหนัง 1 เรื่อง' : `ปลดล็อก ${esc(newMovies()[pick].t)}`}</b><span>ใช้สิทธิ์ได้ 1 ครั้งต่อเดือน</span></button>`,
-    movie: () => { const m = CLAIMED.get(r.id).pick; return `<p class="ev-done">${I.check}ปลดล็อกแล้ว</p>
-      <img class="rw-movie" src="${esc(m.poster)}" alt=""><h3>${esc(m.t)}</h3><p>ดูได้ 48 ชั่วโมงนับจากกดดูครั้งแรก · ถึง ${monthEnd()}</p>
-      <button class="pv-cta" data-rw-play><b>ดูเลย</b><span>ทุกจอที่เข้าสู่ระบบบัญชีนี้</span></button>`; },
+    // the cinema ticket: any film, one 2D seat at a partner cinema; claimed, it's a QR to show at the counter or kiosk
+    movies: () => `${rwHead(r)}<p>ดูหนังเรื่องไหนก็ได้ 1 ที่นั่ง เลือกเรื่องและรอบที่โรงได้เลย</p>
+      <dl class="ev-dl"><div><dt>ใช้ได้ที่</dt><dd>โรงภาพยนตร์ที่ร่วมรายการทั่วประเทศ</dd></div><div><dt>รอบ</dt><dd>ทุกเรื่อง ทุกรอบ (2D)</dd></div>
+        <div><dt>ใช้ได้ถึง</dt><dd>${monthEnd()}</dd></div></dl>
+      <button class="pv-cta" data-rw-go><b>รับตั๋วฟรี</b><span>ใช้สิทธิ์ได้ 1 ครั้งต่อเดือน</span></button>`,
+    movie: () => `<p class="ev-done">${I.check}รับตั๋วแล้ว</p><h3>${r.t}</h3><p>แสดง QR นี้ที่เคาน์เตอร์หรือตู้จำหน่ายตั๋ว แล้วเลือกเรื่องและรอบ</p>
+      <div class="vh-ticket">${qrSvg(11)}<small>${CLAIMED.get(r.id).code}</small></div>
+      <dl class="ev-dl"><div><dt>ที่นั่ง</dt><dd>1 ที่ · 2D</dd></div><div><dt>ใช้ได้ถึง</dt><dd>${monthEnd()}</dd></div></dl>`,
     // extra screens: turn on, then invite people in the home to the three free slots
     family: () => { const c = CLAIMED.get(r.id); if (!c) return `${rwHead(r)}<p>ให้คนในบ้านดูพร้อมกันได้ 4 จอ แต่ละคนมีโปรไฟล์และรายการของตัวเอง ฟรี 1 เดือน แล้วกลับเป็นแพ็กเกจเดิม ไม่มีค่าใช้จ่าย</p>
       <button class="pv-cta" data-rw-go><b>เปิดใช้ฟรี 1 เดือน</b><span>ใช้ได้ถึง ${dayTh(30)}</span></button>`;
@@ -591,17 +738,14 @@ function useReward(btn) {
   let view = start;
   sheet(`<div class="ev-sh rw-sh">${views[view]()}</div>`, (e, sh) => {
     const box = sh.querySelector('.rw-sh'), go = v => { view = v; box.innerHTML = views[v](); };
-    const pk = e.target.closest('[data-rw-pick]');
-    if (pk) { pick = +pk.dataset.rwPick; return go('movies'); }
     if (e.target.closest('[data-rw-go]')) {
-      if (view === 'movies') { claim({ pick: newMovies()[pick] }); return go('movie'); }
+      if (view === 'movies') { claim({}); return go('movie'); }
       if (view === 'family') { claim({ invites: 0, fresh: true }); return go('family'); }
       claim({}); return go(coupon ? 'coupon' : 'code');
     }
     if (e.target.closest('[data-rw-invite]')) { CLAIMED.get(r.id).invites++; paintAs(); return go('family'); }
     if (e.target.closest('[data-rw-scan]')) { USED.add(r.id); paintAs(); return go('scanned'); }
     if (e.target.closest('[data-rw-copy]')) { const b = e.target.closest('[data-rw-copy]'); try { navigator.clipboard.writeText(CLAIMED.get(r.id).code); } catch (x) {} b.textContent = 'คัดลอกแล้ว'; return; }
-    if (e.target.closest('[data-rw-play]')) { sh.remove(); nowPlayer(CLAIMED.get(r.id).pick); }
   });
 }
 
@@ -839,8 +983,8 @@ let watching = 12436;
 const missionStrip = () => {
   const v = voiceItems(), pic = v.main ? `<img class="ms-pic" src="${esc(v.main.land || v.main.poster)}" alt="">` : '';
   if (MISSION.done) return `<a class="tx-quest ms done" data-priv-open>${pic}<span class="ms-txt"><b>ภารกิจสำเร็จ</b><strong>กาแฟ All Café ฟรี 1 แก้ว รอคุณอยู่</strong><small>แสดงคูปองที่ 7-Eleven ทุกสาขา · ถึง ${monthEnd()}</small></span><em class="ms-go">ใช้คูปอง ›</em></a>`;
-  return `<a class="tx-quest ms" data-mission>${pic}<span class="ms-txt"><b>ภารกิจสัปดาห์นี้</b><strong>ดู The Voice EP.${MISSION.ep} ให้จบก่อนไลฟ์วันอาทิตย์</strong>
-      <small><img src="/img/cp/7eleven.svg" alt="">รางวัล กาแฟ All Café ฟรี 1 แก้ว</small></span>
+  return `<a class="tx-quest ms" data-mission>${pic}<span class="ms-txt"><b>ภารกิจสัปดาห์นี้</b><strong>รับกาแฟ All Café ฟรี 1 แก้ว</strong>
+      <small><img src="/img/cp/7eleven.svg" alt="">ดู The Voice EP.${MISSION.ep} ให้จบก่อนไลฟ์วันอาทิตย์</small></span>
 <span class="pv-bar"><i style="width:${pct(MISSION.at, EP_MIN)}"></i></span></a>`;
 };
 // resume the mission episode; finishing it completes the mission and puts the coffee in the rewards
@@ -1473,8 +1617,8 @@ function joinSheet(el) {
   const price = !('club' in el.dataset) && priceFor(+(el.dataset.need || 1));   // the package covers content, not the club
   sheet.className = 'pv-sheet';
   sheet.innerHTML = `<div class="pv-sheet-card">
-      ${pic ? `<img src="${esc(pic)}" alt="">` : `<i class="pv-sheet-ico">${I.crown}</i>`}
-      <h3>ดู ${esc(t)} ได้ทันที</h3>
+      ${pic ? `<img src="${esc(pic)}" alt="">` : `<i class="pv-sheet-ico">${TRUE_MARK}</i>`}
+      <h3>${el.dataset.h ? esc(el.dataset.h) : `ดู ${esc(t)} ได้ทันที`}</h3>
       ${price ? `<p>แพ็กเกจ NOW Premium · ยกเลิกได้ทุกเมื่อ</p>
       <div class="pv-join"><button class="pv-cta" data-join="paid"><b>สมัคร ${PRICE_TXT}</b><span>ดู True Exclusive ได้ทุกเรื่อง</span></button></div>`
       : `<p>${outsider() ? 'สิทธิ์นี้สำหรับลูกค้าทรูและสมาชิกเครือ CP' : 'สิทธิ์นี้สำหรับลูกค้าทรู'}</p>
@@ -1482,25 +1626,88 @@ function joinSheet(el) {
       <button class="pv-later">ไว้ทีหลัง</button>
     </div>`;
   sheet.addEventListener('click', e => {
-    const j = e.target.closest('[data-join]'), sim = e.target.closest('[data-sim]');
+    const j = e.target.closest('[data-join]'), sim = e.target.closest('[data-sim]'), vf = e.target.closest('[data-verify]');
     if (j) join(j.dataset.join);
     if (sim) simSheet();
-    if (j || sim || e.target === sheet || e.target.closest('.pv-later')) sheet.remove();
+    if (vf) verifySheet();
+    if (j || sim || vf || e.target === sheet || e.target.closest('.pv-later')) sheet.remove();
   });
   document.querySelector('.phone').appendChild(sheet);
 }
 
+// Confirming you're already True: the number on your True plan -> an SMS code (it arrives as a notification and types
+// itself in) -> checked with True -> linked, and the tab unlocks. In the demo the other-network persona's number isn't
+// True, so it lands on the ways to switch instead
+// opts.num + opts.done (the first-run flow): the number was already found, so it starts at the code and, once
+// checked, hands back instead of showing its own result
+function verifySheet(opts = {}) {
+  const isTrue = AS !== 'ais', code = '482913';
+  let num = opts.num || ACCOUNT.mobile, view = 'num', err = '';
+  const fmt = n => n.replace(/^(\d{3})(\d{3})(\d{4})$/, '$1-$2-$3');
+  const views = {
+    num: () => `<i class="vf-ico"><img src="/img/cp/true.png" alt=""></i><h3>ยืนยันว่าเป็นลูกค้าทรู</h3>
+      <p>ใส่เบอร์ทรูมูฟ เอช ที่ใช้อยู่ เราจะส่งรหัสยืนยันทาง SMS แล้วเชื่อมสิทธิ์เข้ากับบัญชี NOW นี้</p>
+      <label class="vf-num"><span>เบอร์มือถือ</span><input inputmode="tel" maxlength="12" value="${fmt(num)}" data-vf-num></label>
+      ${err ? `<p class="vf-err">${err}</p>` : ''}
+      <button class="pv-cta" data-vf-send><b>ส่งรหัสยืนยัน</b><span>ฟรี ไม่มีค่าใช้จ่าย</span></button>`,
+    otp: (n = 0) => `<h3>ใส่รหัส 6 หลัก</h3><p>ส่งทาง SMS ไปที่ ${fmt(num)} · <button class="vf-link" data-vf-back>แก้เบอร์</button></p>
+      <div class="vf-otp">${[...code].map((d, i) => `<i class="${i < n ? 'on' : i === n ? 'cur' : ''}">${i < n ? d : ''}</i>`).join('')}</div>
+      <p class="vf-ref">รหัสอ้างอิง K7Q2 · ส่งใหม่ได้ใน 0:30</p>`,
+    check: () => `<div class="vf-wait"><span class="vf-spin"></span><b>กำลังตรวจสอบกับทรู</b><small>${fmt(num)}</small></div>`,
+    ok: () => `<p class="ev-done">${I.check}ยืนยันแล้ว</p><h3>ลูกค้าทรูมูฟ เอช รายเดือน</h3><p>${fmt(num)} เชื่อมกับบัญชี NOW นี้แล้ว สิทธิ์ใช้ได้ทุกแอปในเครือ</p>
+      <ul class="vf-got">${['True Exclusive ไม่มีโฆษณา ทุกเรื่อง', 'ตั๋วหนังฟรีทุกเดือน', 'แต้ม x2 ทุกครั้งที่ดู'].map(t => `<li>${I.check}${t}</li>`).join('')}</ul>
+      <button class="pv-cta" data-vf-done><b>เริ่มรับสิทธิ์</b><span>รางวัลเดือนนี้พร้อมใช้แล้ว</span></button>`,
+    no: () => `<i class="vf-ico no">!</i><h3>เบอร์นี้ยังไม่ใช่ลูกค้าทรู</h3>
+      <p>${fmt(num)} เป็นเบอร์ค่ายอื่น ย้ายมาทรูเบอร์เดิมเพื่อรับทุกสิทธิ์ หรือเริ่มฟรีด้วย ALL member</p>
+      <div class="pv-join"><button class="pv-cta" data-join="true"><b>ย้ายมาทรู เบอร์เดิม</b><span>ออนไลน์ 15 นาที · ได้ทุกสิทธิ์</span></button>
+        <button class="pv-cta2" data-join="cp"><b>สมัคร ALL member ฟรี</b><span>ได้ซีรีส์พรีเมียมและกิจกรรมสมาชิก</span></button></div>
+      <button class="vf-link vf-again" data-vf-back>ลองเบอร์อื่น</button>`,
+  };
+  const sh = sheet(`<div class="ev-sh vf-sh">${views.num()}</div>`, (e, sh) => {
+    if (e.target.closest('[data-vf-back]')) { err = ''; return go('num'); }
+    if (e.target.closest('[data-vf-done]')) { sh.remove(); return join('true', 'verified'); }
+    const j = e.target.closest('[data-join]');
+    if (j) { sh.remove(); return join(j.dataset.join); }
+    if (e.target.closest('[data-vf-send]')) {
+      const digits = sh.querySelector('[data-vf-num]').value.replace(/\D/g, '');
+      if (!/^0[689]\d{8}$/.test(digits)) { err = 'ใส่เบอร์มือถือ 10 หลัก ขึ้นต้นด้วย 06 08 หรือ 09'; return go('num'); }
+      num = digits; err = ''; send();
+    }
+  });
+  // the SMS drops in from the top, then the code fills in a digit at a time
+  const send = () => {
+    go('otp');
+      later(1200, () => {
+        const sms = document.createElement('div');
+        sms.className = 'vf-sms';
+        sms.innerHTML = `<i><img src="/img/cp/true.png" alt=""></i><span><b>TrueID</b>รหัสยืนยันของคุณคือ ${code} (Ref: K7Q2) ห้ามบอกรหัสนี้กับผู้อื่น</span>`;
+        phoneAdd(sms);
+        setTimeout(() => sms.classList.add('out'), 2600);
+        setTimeout(() => sms.remove(), 3000);
+        [...code].forEach((d, i) => later(500 + i * 110, () => go('otp', i + 1)));
+        later(500 + code.length * 110 + 300, () => { go('check'); later(1300, () => {
+          if (isTrue && opts.done) { sh.remove(); return opts.done(num); }
+          go(isTrue ? 'ok' : 'no');
+        }); });
+      });
+  };
+  const box = sh.querySelector('.vf-sh');
+  const go = (v, n) => { view = v; box.innerHTML = views[v](n); };
+  const later = (ms, f) => setTimeout(() => sh.isConnected && f(), ms);
+  if (opts.num) send();
+}
+
 // Joining: a full-screen CI moment, then the app redraws as the new member
-function join(as) {
+function join(as, how) {
   const done = document.createElement('div');
   done.className = 'pv-welcome';
-  const copy = {
+  const copy = how === 'verified' ? ['ยืนยันลูกค้าทรูแล้ว', 'ปลดล็อกทุกสิทธิ์ แต้ม x2 เริ่มนับตั้งแต่วันนี้'] : {
     true: ['ยินดีต้อนรับสู่ทรู', 'ปลดล็อกซีรีส์พรีเมียม ไม่มีโฆษณา และจอเพิ่มให้คนในบ้านแล้ว'],
     sim: ['The Voice SIM พร้อมใช้', 'เปิดสิทธิ์ The Voice ทุกรายการแล้ว'],
     cp: ['ยินดีต้อนรับสู่ ALL\u00a0member', 'ปลดล็อกซีรีส์พรีเมียมแล้ว'],
     paid: ['สมัคร NOW Premium แล้ว', 'ดู True Exclusive ได้ทุกเรื่อง'],
   }[as];
-  done.innerHTML = `${swoosh('welcome')}<i>${as === 'sim' ? '<b class="sim-big">SIM</b>' : I.crown}</i>
+  done.innerHTML = `${swoosh('welcome')}<i>${as === 'sim' ? '<b class="sim-big">SIM</b>' : TRUE_MARK}</i>
     <h3>${copy[0]}</h3>
     <p>${copy[1]}</p>`;
   done.onclick = () => done.remove();
@@ -1522,6 +1729,7 @@ function setAs(as) {
   const u = new URL(location.href);
   if (u.searchParams.has('as')) { u.searchParams.set('as', as); history.replaceState(null, '', u.pathname + u.search); }
   paintAs();
+  if (!document.getElementById('priv').hidden) startOnboard();
 }
 function setTest(k, v) {
   TEST[k] = v;
@@ -1538,6 +1746,7 @@ function paintAs() {
   document.querySelectorAll('.persona button[data-as]').forEach(b => b.classList.toggle('on', b.dataset.as === AS));
   document.querySelectorAll('.persona button[data-lineup]').forEach(b => b.classList.toggle('on', b.dataset.lineup === LINEUP));
   document.querySelectorAll('.persona button[data-plan-set]').forEach(b => b.classList.toggle('on', b.dataset.planSet === (MY_PLAN || '')));
+  document.querySelectorAll('.persona button[data-linked]').forEach(b => b.classList.toggle('on', (b.dataset.linked === '1') === LINKED));
   if (!SHELVES.length) return;
   document.getElementById('priv').innerHTML = privilege(SHELVES);
   const tx = document.querySelector('.tx');
@@ -1552,6 +1761,7 @@ function paintAs() {
   document.querySelectorAll('.persona button[data-as]').forEach(b => b.onclick = () => b.dataset.as !== AS && setAs(b.dataset.as));
   document.querySelectorAll('.persona button[data-lineup]').forEach(b => b.onclick = () => b.dataset.lineup !== LINEUP && setLineup(b.dataset.lineup));
   document.querySelectorAll('.persona button[data-plan-set]').forEach(b => b.onclick = () => setPlan(b.dataset.planSet));
+  document.querySelectorAll('.persona button[data-linked]').forEach(b => b.onclick = () => setLinked(b.dataset.linked === '1'));
   document.querySelectorAll('.persona button[data-test]').forEach(b => b.onclick = () => TEST[b.dataset.test] !== b.dataset.v && setTest(b.dataset.test, b.dataset.v));
   paintAs();
   // fires before app.js's first draw, so the rail added to the feed here is drawn with the rest of the home
@@ -1566,6 +1776,12 @@ function paintAs() {
     if (ck) return checkIn(ck);
     if (e.target.closest('[data-box]')) return boxSheet();
     if (e.target.closest('[data-watch]')) return watchMore();
+    if (e.target.closest('[data-more-quests]')) return questsSheet();
+    if (e.target.closest('[data-ob-notify]')) { NOTIFY = !NOTIFY; return e.target.closest('[data-ob-notify]').classList.toggle('on', NOTIFY); }
+    if (e.target.closest('[data-ob-allow]')) return verifySheet({ num: ACCOUNT.mobile, done: () => { LINKED = true; WELCOME = true; try { localStorage.setItem(LINKED_KEY, '1'); } catch (x) {} paintAs(); privEl().scrollTop = 0; } });
+    if (e.target.closest('[data-ob-start]')) { WELCOME = false; return repaintPriv(); }
+    if (e.target.closest('[data-verify]')) return verifySheet(AS === 'true' && !LINKED ? { done: () => { LINKED = true; WELCOME = true; try { localStorage.setItem(LINKED_KEY, '1'); } catch (x) {} paintAs(); privEl().scrollTop = 0; } } : {});
+    if (e.target.closest('[data-exp]')) return space.querySelector('.pv-now').scrollIntoView({ behavior: 'smooth' });
     if (e.target.closest('[data-wm-next]')) return player(RAIL.items[0], { preview: false });
     const use = e.target.closest('[data-use]'), bk = e.target.closest('[data-book]');
     if (use) return useReward(use);
@@ -1596,11 +1812,18 @@ function paintAs() {
     const el = document.querySelector('[data-watching]');
     if (el) el.textContent = num(watching += Math.round(Math.random() * 9) - 3);
   }, 2500);
+  // who just claimed something, on the non-True page: one line, sliding to the next every few seconds
+  setInterval(() => {
+    const el = document.querySelector('[data-ticker] span');
+    if (!el) return;
+    el.classList.add('out');
+    setTimeout(() => { ntClaim++; el.innerHTML = ntClaimLine(); el.classList.remove('out'); }, 300);
+  }, 3500);
   // app.js's tabs() moves the selection pill; this shows the privilege space for its tab and hides it for the others
   document.querySelectorAll('.tabbar a').forEach(a => a.addEventListener('click', () => {
     const open = a.hasAttribute('data-priv');
     space.hidden = !open;
     phone.classList.toggle('priv-open', open);
-    if (open) { space.scrollTop = 0; phone.classList.remove('min'); }
+    if (open) { space.scrollTop = 0; phone.classList.remove('min'); startOnboard(); }
   }));
 })();

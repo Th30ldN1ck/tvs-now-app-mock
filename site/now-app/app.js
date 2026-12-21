@@ -1300,6 +1300,7 @@ let LOOK = (() => {
 const DEVICE_KEY = 'now-app-device';
 const REAL_TABLET = matchMedia('(min-width: 744px) and (pointer: coarse)').matches;
 let DEVICE = (() => {
+  if (document.body && document.body.dataset.device) return document.body.dataset.device;   // a page pinned to one (now-appCP: phone)
   const q = new URLSearchParams(location.search).get('device');
   let saved = null;
   try { if (q) localStorage.setItem(DEVICE_KEY, q); saved = localStorage.getItem(DEVICE_KEY); } catch (e) {}
