@@ -139,16 +139,21 @@ const BOOKED = new Map();   // event id -> { n: seats, code }
 const WAIT = new Map();     // event id -> place in the queue
 const dayTh = n => { const d = new Date(Date.now() + n * 864e5); return d.toLocaleDateString('th-TH', { weekday: 'short', day: 'numeric', month: 'short' }); };
 const eventPic = (e, shelves) => e.from === 'rail' ? (storeItem() || {}).poster : ((shelves.find(x => x.title === e.shelf) || { items: [] }).items.find(it => it.land) || {}).land;
+// an event as a ticket row, date first (events are about when): a date tile over the event's picture, the kind and
+// time, the title, the seats (amber when few are left) and one small action; the whole row opens it
+const evDate = n => { const d = new Date(Date.now() + n * 864e5), f = o => d.toLocaleDateString('th-TH', o); return [d.getDate(), f({ month: 'short' }), f({ weekday: 'short' })]; };
 const eventCard = (e, shelves) => {
   const pic = eventPic(e, shelves), bk = BOOKED.get(e.id), booked = !!bk, seats = e.seats - (bk ? bk.n : 0), full = !booked && seats <= 0;
-  const top = `<span class="ev-pic">${pic ? `<img src="${esc(pic)}" alt="">` : ''}<i class="ev-kind">${e.kind}</i><i class="ev-date">${dayTh(e.days)}</i>${member(e.need) ? '' : lockMark}</span>
-      <b>${e.t}</b><span class="ev-where">${e.where}</span>`;
-  if (!member(e.need)) return `<a class="ev off" data-join-sheet data-club data-need="${e.need}" data-t="${esc(e.t)}"${pic ? ` data-img="${esc(pic)}"` : ''}>${top}<em class="ev-foot">${I.lock}${onlyFor(e.need)}</em></a>`;
-  const foot = booked ? `<small>${I.check}จองแล้ว <b>${bk.n}</b> ที่</small><button class="on" data-ticket="${e.id}">ดูบัตร</button>`
-    : full ? (WAIT.has(e.id) ? `<small>เต็มแล้ว · คิวที่ <b>${WAIT.get(e.id)}</b></small><button class="on" data-wait="${e.id}">ในคิวแล้ว</button>`
-      : `<small>เต็มแล้ว</small><button data-wait="${e.id}">ลงชื่อรอ</button>`)
-    : `<small>เหลือ <b>${seats}</b> ที่</small><button data-book="${e.id}">จองที่นั่ง</button>`;
-  return `<div class="ev${booked ? ' booked' : ''}${full ? ' full' : ''}">${top}<em class="ev-foot">${foot}</em></div>`;
+  const [d, m, wd] = evDate(e.days), open = member(e.need);
+  const st = !open ? `${I.lock}${onlyFor(e.need)}` : booked ? `<span class="ok">${I.check}จองแล้ว ${bk.n} ที่</span>`
+    : full ? (WAIT.has(e.id) ? `เต็มแล้ว · คุณอยู่คิวที่ ${WAIT.get(e.id)}` : 'เต็มแล้ว · ลงชื่อรอได้')
+    : `<span class="${seats <= 50 ? 'few' : ''}">เหลือ ${seats} ที่</span>`;
+  const act = !open ? '' : booked ? ['data-ticket', 'ดูบัตร', 'on'] : full ? ['data-wait', WAIT.has(e.id) ? 'ในคิว' : 'ลงชื่อรอ', WAIT.has(e.id) ? 'on' : ''] : ['data-book', 'จอง', ''];
+  const at = open ? `${act[0]}="${e.id}"` : `data-join-sheet data-club data-need="${e.need}" data-t="${esc(e.t)}"${pic ? ` data-img="${esc(pic)}"` : ''}`;
+  return `<a class="evr${booked ? ' booked' : ''}${full ? ' full' : ''}${open ? '' : ' off'}" ${at}>
+      <span class="evr-date">${pic ? `<img src="${esc(pic)}" alt="">` : ''}<b>${d}</b><small>${m}</small></span>
+      <span class="evr-body"><small class="evr-kind">${e.kind} · ${wd} ${e.time} น.</small><b>${e.t}</b><span class="evr-st">${st}</span></span>
+      ${act ? `<em class="evr-go ${act[2]}">${act[1]}</em>` : ''}</a>`;
 };
 const monthEnd = () => { const d = new Date(); d.setMonth(d.getMonth() + 1, 0); return d.toLocaleDateString('th-TH', { day: 'numeric', month: 'short' }); };
 // More ways to earn TruePoint across the CP group, told as the benefit first and the partner second. One currency:
@@ -247,21 +252,20 @@ function card(tray = '') {
       <div class="pv-off-copy"><b>ลูกค้าทรูดูซีรีส์พรีเมียมได้ทุกเรื่อง</b>ไม่มีโฆษณา และสะสมแต้มทุกครั้งที่ดู · เฉลี่ย 2,480 แต้มต่อปี</div>
       ${joinButtons()}
     </div>`;
-  return `<div class="pv-card">
-      ${swoosh('card')}
-      <div class="pv-card-top"><b>TRUE PRIVILEGE<small>สมาชิกตั้งแต่ ${p.since}</small></b><span>LV.${g.level} · ${g.tier}</span></div>
-      <div class="pv-points"><b data-points>${num(g.points)}</b> TruePoint</div>
-      <div class="pv-xp"><i style="width:${pct(g.points, g.next)}" data-xp></i></div>
-      <small class="pv-xp-note">อีก <b data-left>${num(Math.max(0, g.next - g.points))}</b> แต้ม สู่ระดับ ${g.nextTier}</small>
-      <div class="pv-linked">${Object.entries(p.linked).map(([name, on]) => `<span class="${on ? 'on' : ''}"${!on && name === 'True 5G' ? ' data-verify' : ''}>${on ? I.check : '+'}${esc(name)}</span>`).join('')}</div>
+  // one slim strip: which card and the points; the line under the name is the points running out when some are
+  // (tap: the rewards), else since when. Red and Black wear their own colours (cp.css)
+  return `<div class="pv-card ${g.tier.toLowerCase()}">
+      <i class="pv-wm">${TRUE_MARK}</i><i class="pv-chip">${TRUE_MARK}</i>
+      <span class="pv-card-id"><b>${CARD_NAME[g.tier] || g.tier}</b>${expiry(g) || `<small>TRUE PRIVILEGE · ตั้งแต่ ${p.since}</small>`}</span>
+      <span class="pv-points"><b data-points>${num(g.points)}</b><small>TruePoint</small></span>
     </div>
-    ${tray}${expiry(g)}`;
+    ${tray}`;
 }
-// Points run out at the end of the year: the ones that will, and a way to spend them (rewards use the oldest first)
+// Points run out at the end of the year: how many, when, and a tap to spend them (rewards use the oldest first)
 function expiry(g) {
   if (!g.expiring) return '';
   const end = new Date(new Date().getFullYear(), 11, 31), days = Math.ceil((end - Date.now()) / 864e5);
-  return `<a class="pv-exp" data-exp>${I.clock}<span><b>${num(g.expiring)} แต้ม</b>หมดอายุ ${end.toLocaleDateString('th-TH', { day: 'numeric', month: 'short' })}${days <= 60 ? ` · อีก ${days} วัน` : ''}</span><em>ใช้แลกรางวัล ›</em></a>`;
+  return `<a class="pv-card-exp" data-exp>${I.clock}<span>${num(g.expiring)} แต้มหมดอายุ${days <= 60 ? ` ใน ${days} วัน` : ` ${end.toLocaleDateString('th-TH', { day: 'numeric', month: 'short' })}`}</span> ›</a>`;
 }
 
 const reward = r => {
@@ -297,14 +301,83 @@ const PLANS = [
 ];
 // the package you already have: none, or one picked in the demo panel's แพ็กเกจ switch (?plan=mobile|tv|sport|duo)
 let MY_PLAN = (() => { const q = new URLSearchParams(location.search).get('plan'); return ['mobile', 'tv', 'sport', 'duo'].includes(q) ? q : null; })();
-let NEXT_PLAN = null;   // a downgrade waits for the next renewal
+let NEXT_PLAN = null;
+// True Privilege's two cards for True customers: Red (a True number) and Black (a True number + TrueOnline at home).
+// Black watches NOW TV free (any bigger plan costs only the difference), earns x3 and books events first; Red gets
+// the way up (`blackSec`: add TrueOnline, or link the TrueOnline it already has). Demo panel's บัตร switch, ?card=red|black
+const CARD_NAME = { RED: 'Red Card', BLACK: 'Black Card', CP: 'ALL member', VOICE: 'The Voice SIM' };
+const CARD_KEY = 'now-cp-card';
+let CARD = (() => {
+  const q = new URLSearchParams(location.search).get('card');
+  let saved = null;
+  try { if (q) localStorage.setItem(CARD_KEY, q); saved = localStorage.getItem(CARD_KEY); } catch (e) {}
+  return (q || saved) === 'black' ? 'black' : 'red';
+})();
+const black = () => AS === 'true' && CARD === 'black';
+const TOL = { name: 'TrueOnline 1Gbps', price: 599 };
+let GRANTED = false;   // NOW TV came with the Black card (dropped again if the demo goes back to Red)
+function applyCard() {
+  Object.assign(PERSONAS.true.game, CARD === 'black' ? { tier: 'BLACK', mult: 3 } : { tier: 'RED', mult: 2 });
+  if (black() && (!MY_PLAN || MY_PLAN === 'mobile')) { MY_PLAN = 'tv'; NEXT_PLAN = null; GRANTED = true; SUB = planOf('tv'); }
+  else if (!black() && GRANTED) { MY_PLAN = null; NEXT_PLAN = null; GRANTED = false; SUB = null; }
+}
+function setCard(c) {
+  CARD = c;
+  try { localStorage.setItem(CARD_KEY, c); } catch (e) {}
+  const u = new URL(location.href);
+  if (u.searchParams.has('card')) { u.searchParams.set('card', c); history.replaceState(null, '', u.pathname + u.search); }
+  applyCard(); paintAs();
+}
+const blackPerks = () => [
+  [PLAN_ICO.tv, 'ดู NOW TV ฟรี', `ไม่ต้องจ่าย ${baht(planOf('tv').price)}/เดือน`],
+  [I.flame, 'แต้ม x3 ทุกครั้งที่ดู', 'ตอนนี้ได้ x2'],
+  [I.ticket, 'จองกิจกรรมก่อนใคร', 'ก่อนเปิดให้สมาชิกทั่วไป 48 ชม.'],
+];
+const bkPerks = () => `<ul class="bk-perks">${blackPerks().map(([i, b, t]) => `<li><i>${i}</i><span><b>${b}</b><small>${t}</small></span></li>`).join('')}</ul>`;
+const miniCard = (t, big) => `<span class="bk-card${big ? ' big' : ''}"><i class="pv-chip">${TRUE_MARK}</i><b>${t}</b></span>`;
+// Red: Black mentioned once, quietly: one row under the card; the perks and the sign-up live in its sheet
+const blackSec = () => `<a class="pv-black" data-black>${miniCard('Black')}
+    <span><b>ดู NOW TV ฟรีด้วย Black Card</b><small>สำหรับลูกค้าทรูที่ใช้เน็ตบ้าน TrueOnline</small></span><em>ดูเพิ่ม ›</em></a>`;
+// the upgrade: sign up for TrueOnline (pick an install slot, billed with True) or link an existing line; the card turns
+// Black at once (no waiting for the install)
+function blackSheet(start) {
+  let view = start === 'link' ? 'link' : 'offer', slot = 0, how = view;
+  const slots = [1, 2, 3].map(d => dayTh(d));
+  const views = {
+    offer: () => `${miniCard('Black Card', 1)}<h3>อัปเกรดเป็น Black Card</h3><p>ลูกค้าทรูที่ใช้เน็ตบ้าน TrueOnline ได้บัตร Black ทันทีที่สมัคร</p>
+      ${bkPerks()}
+      <div class="bk-tol"><b>${TOL.name}</b><span>${baht(TOL.price)}/เดือน · ติดตั้งฟรี · รวมในบิลทรู</span></div>
+      <button class="pv-cta" data-bk="slot"><b>สมัครและนัดช่างติดตั้ง</b><span>บัตร Black เริ่มใช้ได้ทันที</span></button>
+      <button class="pv-cta2" data-bk="link"><b>มี TrueOnline อยู่แล้ว</b><span>เชื่อมบัญชี แล้วเป็น Black Card ทันที</span></button>`,
+    slot: () => `<h3>เลือกวันติดตั้ง</h3><p>${TOL.name} · ${baht(TOL.price)}/เดือน · ช่างโทรหาก่อนเข้าบ้าน</p>
+      <div class="bk-slots">${slots.map((d, i) => `<button class="${i === slot ? 'on' : ''}" data-slot="${i}"><b>${d}</b><small>${['09:00–12:00', '13:00–17:00', '09:00–12:00'][i]}</small></button>`).join('')}</div>
+      <dl class="ev-dl"><div><dt>ที่อยู่ติดตั้ง</dt><dd>ตามที่อยู่ในบิลทรู</dd></div><div><dt>ค่าบริการ</dt><dd>${baht(TOL.price)}/เดือน เริ่มหลังติดตั้ง</dd></div></dl>
+      <button class="pv-cta" data-bk="done"><b>ยืนยันสมัคร</b><span>เรียกเก็บรวมในบิลทรูรายเดือน</span></button>`,
+    link: () => `${miniCard('Black Card', 1)}<h3>เชื่อมบัญชี TrueOnline</h3><p>พบเน็ตบ้านทรูในชื่อเดียวกับเบอร์นี้</p>
+      <dl class="ev-dl"><div><dt>บัญชี</dt><dd>TrueOnline ••• 4821</dd></div><div><dt>แพ็กเกจ</dt><dd>${TOL.name}</dd></div></dl>
+      <button class="pv-cta" data-bk="done"><b>ยืนยันเชื่อมบัญชี</b><span>เป็น Black Card ทันที</span></button>`,
+    done: () => `${miniCard('Black Card', 1)}<p class="ev-done bk-done">${I.check}คุณเป็น Black Card แล้ว</p><h3>ยินดีต้อนรับสู่ Black</h3>
+      <p>${how === 'slot' ? `ช่างติดตั้ง ${slots[slot]} · ` : ''}NOW TV เปิดให้ดูฟรีแล้ว แต้มจากการดูเป็น x3 ตั้งแต่วันนี้</p>
+      <button class="pv-cta" data-bk="close"><b>เริ่มใช้สิทธิ์ Black</b></button>`,
+  };
+  sheet(`<div class="ev-sh bk-sh">${views[view]()}</div>`, (e, sh) => {
+    const box = sh.querySelector('.bk-sh'), sl = e.target.closest('[data-slot]'), b = e.target.closest('[data-bk]');
+    if (sl) { slot = +sl.dataset.slot; box.innerHTML = views.slot(); return; }
+    if (!b) return;
+    if (b.dataset.bk === 'close') { sh.remove(); privEl().scrollTop = 0; return; }
+    if (b.dataset.bk === 'done') { setCard('black'); box.classList.add('flip'); }
+    else how = b.dataset.bk;
+    view = b.dataset.bk; box.innerHTML = views[view]();
+  });
+}
+   // a downgrade waits for the next renewal
 const RENEW_IN = 23;    // days to the next renewal, for the demo
 const planOf = id => PLANS.find(p => p.id === id);
 // the True price is for True customers only (True postpaid and The Voice SIM, a True number); everyone else pays the
 // regular price and sees what a True number would save them
 const trueCust = () => AS === 'true' || AS === 'sim';
-const cost = p => trueCust() ? p.price : p.was;
-const priceTag = p => trueCust() ? `<s>${baht(p.was)}</s>${baht(p.price)}` : `<i class="plan-tp">ลูกค้าทรู ${baht(p.price)}</i>${baht(p.was)}`;
+const cost = p => black() ? Math.max(0, p.price - planOf('tv').price) : trueCust() ? p.price : p.was;
+const priceTag = p => black() ? `<s>${baht(p.price)}</s>${cost(p) ? baht(cost(p)) : 'ฟรี'}` : trueCust() ? `<s>${baht(p.was)}</s>${baht(p.price)}` : `<i class="plan-tp">ลูกค้าทรู ${baht(p.price)}</i>${baht(p.was)}`;
 const tier = id => PLANS.findIndex(p => p.id === id);
 // what moving up adds, in the user's words: the gap between two plans, not a feature list
 function gains(from, to) {
@@ -327,10 +400,53 @@ const dealLine = () => `<p class="plan-deal">${I.crown}${trueCust() ? 'ราค
 function mineSec() {
   const mine = planOf(MY_PLAN), next = planOf(NEXT_PLAN);
   const plan = mine ? `<div class="tray-plan"><i>${PLAN_ICO[mine.id]}</i>
-      <span><b>${mine.name}</b><small>${trueCust() ? `<s>${baht(mine.was)}</s> ` : ''}${baht(cost(mine))}/เดือน · ต่ออายุ ${dayTh(RENEW_IN).replace(/^\S+ /, '')}</small>
+      <span><b>${mine.name}</b><small>${black() && !cost(mine) ? 'ฟรีด้วย Black Card' : `${trueCust() ? `<s>${baht(black() ? mine.price : mine.was)}</s> ` : ''}${baht(cost(mine))}/เดือน${black() ? ' · ส่วนลด Black' : ''} · ต่ออายุ ${dayTh(RENEW_IN).replace(/^\S+ /, '')}`}</small>
         ${next ? `<small class="tray-next">จากนั้นเปลี่ยนเป็น ${next.name} ${baht(cost(next))}/เดือน</small>` : ''}</span>
       <button data-plan-change>เปลี่ยน</button></div>` : '';
-  return `<div class="pv-tray">${plan}${entitlements()}</div>`;
+  return `<div class="pv-tray">${plan}${entitlements()}${walletRow()}</div>`;
+}
+// Everything claimed, in one place: the cinema ticket, coupons, codes, booked event and tour seats. Each item reopens
+// its own sheet (QR, barcode, code); soonest first, used ones under ประวัติ. The extra screens are a right (สิทธิ์ของฉัน),
+// not something to show at a counter, so they're left out
+const WALLET_NOTE = 'เก็บไว้ใน ตั๋วและคูปองของฉัน';
+function walletItems() {
+  const end = daysLeft(), kind = r => r.id === 'movie' ? 'QR' : r.id === 'tmn' ? 'โค้ด' : 'บาร์โค้ด';
+  const rw = REWARDS.filter(r => r.id !== 'family' && (CLAIMED.has(r.id) || r.id === 'mission'))
+    .map(r => ({ at: `data-use="${r.id}"`, ico: r.logo ? `<i class="rw-logo${r.icon ? ' icon' : ''}"><img src="/img/cp/${r.logo}" alt=""></i>` : `<i class="rw-ico">${r.i}</i>`,
+      t: r.t, s: USED.has(r.id) ? r.s : `ใช้ได้ถึง ${monthEnd()}`, when: monthEnd(), k: kind(r), days: end, used: USED.has(r.id) }));
+  const ev = EVENTS.filter(e => BOOKED.has(e.id)).map(e => {
+    const pic = eventPic(e, SHELVES);
+    return { at: `data-ticket="${e.id}"`, ico: `<i class="wl-pic">${pic ? `<img src="${esc(pic)}" alt="">` : I.ticket}</i>`,
+      t: e.t, s: `${evWhen(e)} · ${BOOKED.get(e.id).n} ที่`, when: dayTh(e.days).replace(/^\S+ /, ''), k: 'QR', days: e.days };
+  });
+  const tour = [...VH.tickets].map(i => ({ at: `data-tour="${i}"`, ico: `<i class="rw-ico">${I.ticket}</i>`,
+    t: `The Voice ทัวร์ ${VOICE_TOUR[i][0]}`, s: `${dayTh(VOICE_TOUR[i][2])} · 18:00 น.${VH.front.has(i) ? ' · แถวหน้า' : ''}`, when: dayTh(VOICE_TOUR[i][2]).replace(/^\S+ /, ''), k: 'QR', days: VOICE_TOUR[i][2] }));
+  return [...rw, ...ev, ...tour].sort((a, b) => a.days - b.days);
+}
+function walletRow() {
+  const all = walletItems(), ready = all.filter(x => !x.used);
+  return `<a class="tray-wallet" data-wallet><i>${I.ticket}</i>
+      <span><b>ตั๋วและคูปองของฉัน</b><small>${ready.length ? `${ready.length} รายการพร้อมใช้ · ใกล้สุด ${ready[0].when}` : 'ของที่แลกหรือจองจะเก็บไว้ที่นี่'}</small></span>
+      <span class="wl-go">›</span></a>`;
+}
+function walletSheet() {
+  const all = walletItems(), ready = all.filter(x => !x.used), used = all.filter(x => x.used);
+  const item = x => `<a class="wl-item${x.used ? ' used' : ''}" ${x.at}>${x.ico}<span><b>${x.t}</b><small>${x.s}</small></span><em>${x.used ? 'ใช้แล้ว' : x.k}</em></a>`;
+  sheet(`<div class="wl-sh"><h3>ตั๋วและคูปองของฉัน</h3>
+      <p>${ready.length ? 'แตะเพื่อแสดง QR หรือบาร์โค้ดที่เคาน์เตอร์' : 'ยังไม่มีรายการ'}</p>
+      ${ready.length ? `<div class="wl-list">${ready.map(item).join('')}</div>`
+        : `<button class="pv-cta2" data-wl-rewards><b>ดูรางวัลเดือนนี้</b><span>แลกแล้วจะเก็บไว้ที่นี่</span></button>`}
+      ${used.length ? `<details class="wl-past"><summary>ประวัติ · ${used.length} รายการ${CHEV}</summary><div class="wl-list">${used.map(item).join('')}</div></details>` : ''}
+    </div>`, (e, sh) => {
+    const t = e.target, at = sel => t.closest(sel);
+    if (at('[data-wl-rewards]')) { sh.remove(); return privEl().querySelector('.pv-now').scrollIntoView({ behavior: 'smooth' }); }
+    const u = at('[data-use]'), tk = at('[data-ticket]'), to = at('[data-tour]');
+    if (!u && !tk && !to) return;
+    sh.remove();
+    if (u) return useReward(u);
+    if (tk) return ticketSheet(tk.dataset.ticket);
+    tourSheet(+to.dataset.tour);
+  });
 }
 // no package yet: the plans at the True price, straight under the card (mineSec keeps only what you already have)
 const planSec = () => `<section class="pv-sec pv-plans">
@@ -340,7 +456,8 @@ const planSec = () => `<section class="pv-sec pv-plans">
 // the other plans as rows: upgrades with what each adds and + the difference a month, then the cheaper ones quieter
 function planSheet() {
   const mine = planOf(MY_PLAN);
-  const ups = PLANS.filter(p => tier(p.id) > tier(MY_PLAN)), best = ups.find(p => p.rec) || ups[0];
+  const plans = PLANS.filter(p => !(black() && p.id === 'mobile'));
+  const ups = plans.filter(p => tier(p.id) > tier(MY_PLAN)), best = ups.find(p => p.rec) || ups[0];
   const opt = p => {
     const up = tier(p.id) > tier(MY_PLAN), wait = p.id === NEXT_PLAN;
     return `<${wait ? 'div' : 'a'} class="plan-opt${up ? '' : ' down'}${p === best ? ' rec' : ''}"${wait ? '' : ` data-buy-plan="${p.id}"`}>
@@ -351,9 +468,9 @@ function planSheet() {
         : `<strong>${up ? '+' : ''}${baht(up ? cost(p) - cost(mine) : cost(p))}<small>/ด.</small></strong><small>${up ? 'อัปเกรด' : 'เปลี่ยน'}</small>`}</span>
     </${wait ? 'div' : 'a'}>`;
   };
-  sheet(`<h3>เปลี่ยนแพ็กเกจ</h3><p>ตอนนี้ ${mine.name} ${baht(cost(mine))}/เดือน · อัปเกรดเริ่มทันที เปลี่ยนเป็นแพ็กเกจที่ถูกกว่าเริ่มรอบถัดไป</p>
+  sheet(`<h3>เปลี่ยนแพ็กเกจ</h3><p>ตอนนี้ ${mine.name} ${cost(mine) ? `${baht(cost(mine))}/เดือน` : 'ฟรีด้วย Black Card'} · อัปเกรดเริ่มทันที เปลี่ยนเป็นแพ็กเกจที่ถูกกว่าเริ่มรอบถัดไป</p>
     ${dealLine()}
-    <div class="plan-opts">${[...ups, ...PLANS.filter(p => tier(p.id) < tier(MY_PLAN)).reverse()].map(opt).join('')}</div>`,
+    <div class="plan-opts">${[...ups, ...plans.filter(p => tier(p.id) < tier(MY_PLAN)).reverse()].map(opt).join('')}</div>`,
     (e, sh) => { const b = e.target.closest('[data-buy-plan]'); if (b) { sh.remove(); buyPlan(b.dataset.buyPlan); } });
 }
 // buying, upgrading and downgrading all confirm in the App Store sheet (Figma IAP); Apple's rules: an upgrade starts
@@ -375,6 +492,7 @@ function buyPlan(id, after) {
       : `Your ${mine.name} plan continues until ${renew}, then changes to ${plan.name}.`,
   });
 }
+applyCard();   // after planOf exists: a saved Black card grants NOW TV
 if (MY_PLAN) SUB = planOf(MY_PLAN);
 // Upgrade where the need is: a NOW Mobile / NOW TV subscriber who taps sport (a live match, a sport title) gets the
 // upgrade right there instead of a dead end – what this match needs, the extra a month, and one tap to the App Store
@@ -400,10 +518,13 @@ document.querySelector('.phone').addEventListener('click', e => {
   const dt = document.querySelector('.phone > .detail');
   if (dt && dt.dt) sportUpsell(dt.dt);
 });
+// a sheet's header picture: whole, over a blurred copy of itself, so a portrait poster in the wide frame keeps its
+// logo and faces (a crop cut them)
+const upPic = src => src ? `<span class="up-pic"><img class="up-bg" src="${esc(src)}" alt=""><img class="up-fg" src="${esc(src)}" alt=""></span>` : '';
 function sportUpsell(d) {
   const mine = planOf(MY_PLAN), to = PLANS.find(p => p.sport && p.rec), pic = d.land || d.poster || d.img || '';
   const live = d.type === 'tvs-live' && (!d.start || d.start <= Date.now());
-  sheet(`${pic ? `<img class="up-pic" src="${esc(pic)}" alt="">` : ''}
+  sheet(`${upPic(pic)}
     <span class="up-kicker">${live ? '<i class="live"></i>กำลังถ่ายทอดสด' : d.type === 'tvs-live' && d.start ? `เริ่ม ${new Date(d.start).toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' })} น.` : 'กีฬา'}</span>
     <h3>${esc(d.t || 'แมตช์นี้')}</h3>
     <p>อยู่ในแพ็กเกจกีฬา · ${mine.name} ของคุณยังไม่รวม</p>
@@ -510,14 +631,15 @@ function memberPage(shelves) {
   const noPlan = !planOf(MY_PLAN);
   const today = earnedBy(g.watched, g.mult) + (g.today > 0 ? CHECKIN[g.today - 1] : 0);
   return `${card(mineSec())}
+    ${AS === 'true' && !black() ? blackSec() : ''}
     ${noPlan ? planSec() : ''}
     <section class="pv-sec pv-now">
       <h2>รางวัลเดือนนี้<small><b>${ready}</b> รายการพร้อมใช้</small></h2>
-      <div class="row pv-rewards">${REWARDS.map(reward).join('')}</div>
+      <div class="pv-list pv-rewards">${REWARDS.map(reward).join('')}</div>
     </section>
     <section class="pv-sec pv-events-sec">
-      <h2>กิจกรรมเฉพาะสมาชิก<small>ที่นั่งจำกัด</small></h2>
-      <div class="row pv-events">${EVENTS.map(e => eventCard(e, shelves)).join('')}</div>
+      <h2>กิจกรรมเฉพาะสมาชิก<small>${black() ? 'Black จองก่อนใคร' : 'ที่นั่งจำกัด'}</small></h2>
+      <div class="pv-list pv-events">${EVENTS.map(e => eventCard(e, shelves)).join('')}</div>
     </section>
     <section class="pv-sec pv-earn pv-today">
       <h2>วันนี้<small>ได้แล้ว <b>${today}</b> แต้ม</small></h2>
@@ -613,7 +735,7 @@ function nonTruePage(shelves) {
 
 function watchMeter(g) {
   const mult = g ? g.mult : 2, min = g ? g.watched : 0;
-  const note = !g ? '' : mult > 1 ? '<small class="wm-x">ลูกค้าทรูรับ x2</small>' : '<small>ย้ายมาทรูรับ x2</small>';
+  const note = !g ? '' : mult > 1 ? `<small class="wm-x">${black() ? 'Black Card รับ x3' : 'ลูกค้าทรูรับ x2'}</small>` : '<small>ย้ายมาทรูรับ x2</small>';
   return `<section class="pv-sub">
       <h3>รับสูงสุด ${earnedBy(WATCH_MAX, mult)} แต้มวันนี้${note}</h3>
       <details class="pv-meter wm-fold">
@@ -646,10 +768,6 @@ const wmReset = g => g.watched >= WATCH_MAX
 function addPoints(gain) {
   const space = document.getElementById('priv'), g = GAME(), from = g.points;
   g.points += gain;
-  if (gain > 0) {   // spending doesn't take you back down a level
-    space.querySelector('[data-xp]').style.width = pct(g.points, g.next);
-    space.querySelector('[data-left]').textContent = num(Math.max(0, g.next - g.points));
-  }
   const out = space.querySelector('[data-points]'), t0 = performance.now();
   const tick = t => {
     const k = Math.min(1, (t - t0) / 700);
@@ -692,7 +810,7 @@ const watchMore = () => addWatch(15);
 // a barcode for the 7-Eleven counter; the free movie is picked and unlocked; the extra screens invite the family;
 // the TrueMoney discount gives a code. Claimed rewards reopen where they left off
 const rwHead = r => `${r.logo ? `<i class="rw-logo big${r.icon ? ' icon' : ''}"><img src="/img/cp/${r.logo}" alt=""></i>` : `<i class="rw-ico big">${r.i}</i>`}<h3>${r.t}</h3>`;
-const rwCode = r => `${r.id === 'tmn' ? 'NOW50' : 'AC'}-${String(70413 + r.id.length * 137).slice(-5)}`;
+const rwCode = r => `${{ tmn: 'NOW50', movie: 'MV' }[r.id] || 'AC'}-${String(70413 + r.id.length * 137).slice(-5)}`;
 function useReward(btn) {
   const r = REWARDS.find(x => x.id === btn.dataset.use), g = GAME();
   const claim = data => {
@@ -706,11 +824,11 @@ function useReward(btn) {
       <dl class="ev-dl"><div><dt>ใช้แต้ม</dt><dd>${num(r.cost)} TruePoint</dd></div><div><dt>แต้มคงเหลือ</dt><dd>${num(g.points)} → <b>${num(g.points - r.cost)}</b></dd></div>
         <div><dt>ใช้ได้ถึง</dt><dd>${monthEnd()}</dd></div></dl>
       <button class="pv-cta" data-rw-go><b>ยืนยันแลก ${num(r.cost)} แต้ม</b><span>แลกแล้วคืนแต้มไม่ได้</span></button>`,
-    coupon: () => `${CLAIMED.get(r.id) && !r.cost ? '' : `<p class="ev-done">${I.check}แลกแล้ว</p>`}${rwHead(r)}<p>แสดงบาร์โค้ดนี้ที่เคาน์เตอร์ 7-Eleven ทุกสาขา</p>
+    coupon: () => `${CLAIMED.get(r.id) && !r.cost ? '' : `<p class="ev-done">${I.check}แลกแล้ว · ${WALLET_NOTE}</p>`}${rwHead(r)}<p>แสดงบาร์โค้ดนี้ที่เคาน์เตอร์ 7-Eleven ทุกสาขา</p>
       <div class="rw-coupon"><div class="pl-barcode">${barcode()}<small>${CLAIMED.get(r.id).code}</small></div><small>ใช้ได้ 1 ครั้ง · ถึง ${monthEnd()}</small></div>
       <button class="pv-cta2" data-rw-scan><b>จำลอง: พนักงานสแกนแล้ว</b><span>คูปองจะเปลี่ยนเป็นใช้แล้ว</span></button>`,
     scanned: () => `${rwHead(r)}<p class="ev-done">${I.check}ใช้คูปองแล้ว</p><p>ขอบคุณที่ใช้สิทธิ์ลูกค้าทรูที่ 7-Eleven</p>`,
-    code: () => `<p class="ev-done">${I.check}แลกแล้ว</p>${rwHead(r)}
+    code: () => `<p class="ev-done">${I.check}แลกแล้ว · ${WALLET_NOTE}</p>${rwHead(r)}
       <div class="rw-code"><b>${CLAIMED.get(r.id).code}</b><button data-rw-copy>คัดลอก</button></div>
       <p>ใช้ลด ฿50 เมื่อสมัครแพ็กเกจ NOW ผ่านเว็บไซต์ TrueVisions NOW หรือแอปทรู แล้วจ่ายด้วย TrueMoney · ไม่รวมการสมัครผ่าน App Store · ถึง ${monthEnd()}</p>`,
     // the cinema ticket: any film, one 2D seat at a partner cinema; claimed, it's a QR to show at the counter or kiosk
@@ -718,7 +836,7 @@ function useReward(btn) {
       <dl class="ev-dl"><div><dt>ใช้ได้ที่</dt><dd>โรงภาพยนตร์ที่ร่วมรายการทั่วประเทศ</dd></div><div><dt>รอบ</dt><dd>ทุกเรื่อง ทุกรอบ (2D)</dd></div>
         <div><dt>ใช้ได้ถึง</dt><dd>${monthEnd()}</dd></div></dl>
       <button class="pv-cta" data-rw-go><b>รับตั๋วฟรี</b><span>ใช้สิทธิ์ได้ 1 ครั้งต่อเดือน</span></button>`,
-    movie: () => `<p class="ev-done">${I.check}รับตั๋วแล้ว</p><h3>${r.t}</h3><p>แสดง QR นี้ที่เคาน์เตอร์หรือตู้จำหน่ายตั๋ว แล้วเลือกเรื่องและรอบ</p>
+    movie: () => `<p class="ev-done">${I.check}รับตั๋วแล้ว · ${WALLET_NOTE}</p><h3>${r.t}</h3><p>แสดง QR นี้ที่เคาน์เตอร์หรือตู้จำหน่ายตั๋ว แล้วเลือกเรื่องและรอบ</p>
       <div class="vh-ticket">${qrSvg(11)}<small>${CLAIMED.get(r.id).code}</small></div>
       <dl class="ev-dl"><div><dt>ที่นั่ง</dt><dd>1 ที่ · 2D</dd></div><div><dt>ใช้ได้ถึง</dt><dd>${monthEnd()}</dd></div></dl>`,
     // extra screens: turn on, then invite people in the home to the three free slots
@@ -750,9 +868,9 @@ function useReward(btn) {
 }
 
 // Booking an event seat: the count drops by one and the button flips to "จองแล้ว"
-const evWho = () => { const g = GAME(); return `${{ true: 'ลูกค้าทรู', cp: 'สมาชิก CP', sim: 'The Voice SIM' }[AS] || 'สมาชิก'}${g ? ` · ระดับ ${g.tier}` : ''}`; };
+const evWho = () => { const g = GAME(); return `${{ true: 'ลูกค้าทรู', cp: 'สมาชิก CP', sim: 'The Voice SIM' }[AS] || 'สมาชิก'}${g && AS === 'true' ? ` · ${CARD_NAME[g.tier]}` : ''}`; };
 const evWhen = e => `${dayTh(e.days)} · ${e.time} น.`;
-const evHead = e => { const pic = eventPic(e, SHELVES); return `${pic ? `<img class="up-pic" src="${esc(pic)}" alt="">` : ''}<span class="up-kicker ev-k">${e.kind}</span><h3>${e.t}</h3>`; };
+const evHead = e => `${upPic(eventPic(e, SHELVES))}<span class="up-kicker ev-k">${e.kind}</span><h3>${e.t}</h3>`;
 // step 1: the details and how many seats; step 2: the ticket
 function bookSheet(id) {
   const e = EVENTS.find(x => x.id === id);
@@ -776,7 +894,7 @@ function bookSheet(id) {
 }
 function ticketHtml(e, fresh) {
   const bk = BOOKED.get(e.id);
-  return `${fresh ? `<p class="ev-done">${I.check}จองแล้ว · ส่งบัตรไปที่แอปและอีเมลแล้ว</p>` : ''}
+  return `${fresh ? `<p class="ev-done">${I.check}จองแล้ว · ${WALLET_NOTE}</p>` : ''}
     <h3>${e.t}</h3><p>${evWhen(e)} · ${e.venue}</p>
     <div class="vh-ticket">${qrSvg(e.days * 3 + bk.n)}<small>แสดง QR นี้ที่ทางเข้า</small></div>
     <dl class="ev-dl"><div><dt>รหัสจอง</dt><dd>${bk.code}</dd></div><div><dt>ที่นั่ง</dt><dd>${bk.n} ที่${bk.n > 1 ? ' (คุณและเพื่อน 1 คน)' : ''}</dd></div>
@@ -1502,7 +1620,7 @@ function player(it, { preview, store, sub, start = 0, progress, end, close }) {
       ${store ? '<span class="pl-src"><img src="/img/cp/7eleven.svg" alt="">จากโฆษณา 7-Eleven</span>' : ''}
       <h3>${esc(it.t)}</h3>
       <p>${esc(sub || 'ซีซัน 1 · ตอนที่ 1')}</p>
-      ${member && g ? `<div class="pl-earn">${I.flame}<span>สะสมแต้มอยู่ · วันนี้ <b data-pl-min>${GAME().watched}</b> นาที</span><em>${GAME().mult > 1 ? 'x2' : ''}</em></div>`
+      ${member && g ? `<div class="pl-earn">${I.flame}<span>สะสมแต้มอยู่ · วันนี้ <b data-pl-min>${GAME().watched}</b> นาที</span><em>${GAME().mult > 1 ? `x${GAME().mult}` : ''}</em></div>`
         : `<div class="pl-earn off">${I.lock}<span>ลูกค้าทรูได้แต้มทุกครั้งที่ดู</span></div>`}
       <p class="pl-demo">เดโม: 1 วินาที = ${MIN_PER_SEC} นาที</p>
     </div>
@@ -1725,6 +1843,7 @@ function setAs(as) {
   AS = as;
   PAID = false;
   SUB = null;   // iap.js: switching persona drops the free user's package
+  applyCard();
   try { localStorage.setItem(AS_KEY, as); } catch (e) {}
   const u = new URL(location.href);
   if (u.searchParams.has('as')) { u.searchParams.set('as', as); history.replaceState(null, '', u.pathname + u.search); }
@@ -1747,6 +1866,8 @@ function paintAs() {
   document.querySelectorAll('.persona button[data-lineup]').forEach(b => b.classList.toggle('on', b.dataset.lineup === LINEUP));
   document.querySelectorAll('.persona button[data-plan-set]').forEach(b => b.classList.toggle('on', b.dataset.planSet === (MY_PLAN || '')));
   document.querySelectorAll('.persona button[data-linked]').forEach(b => b.classList.toggle('on', (b.dataset.linked === '1') === LINKED));
+  document.querySelectorAll('.persona button[data-card]').forEach(b => b.classList.toggle('on', b.dataset.card === CARD));
+  document.getElementById('priv').dataset.card = AS === 'true' && LINKED ? CARD : '';   // the page's glow follows the card
   if (!SHELVES.length) return;
   document.getElementById('priv').innerHTML = privilege(SHELVES);
   const tx = document.querySelector('.tx');
@@ -1762,6 +1883,7 @@ function paintAs() {
   document.querySelectorAll('.persona button[data-lineup]').forEach(b => b.onclick = () => b.dataset.lineup !== LINEUP && setLineup(b.dataset.lineup));
   document.querySelectorAll('.persona button[data-plan-set]').forEach(b => b.onclick = () => setPlan(b.dataset.planSet));
   document.querySelectorAll('.persona button[data-linked]').forEach(b => b.onclick = () => setLinked(b.dataset.linked === '1'));
+  document.querySelectorAll('.persona button[data-card]').forEach(b => b.onclick = () => b.dataset.card !== CARD && setCard(b.dataset.card));
   document.querySelectorAll('.persona button[data-test]').forEach(b => b.onclick = () => TEST[b.dataset.test] !== b.dataset.v && setTest(b.dataset.test, b.dataset.v));
   paintAs();
   // fires before app.js's first draw, so the rail added to the feed here is drawn with the rest of the home
@@ -1794,6 +1916,8 @@ function paintAs() {
     const pl = e.target.closest('[data-buy-plan]');
     if (pl) return buyPlan(pl.dataset.buyPlan);
     if (e.target.closest('[data-plan-change]')) return planSheet();
+    if (e.target.closest('[data-wallet]')) return walletSheet();
+    const up = e.target.closest('[data-black]'); if (up) return blackSheet(up.dataset.black);
     if (e.target.closest('[data-sim]')) return simSheet();
     if (j) return join(j.dataset.join);
     if (lk) return joinSheet(lk);
